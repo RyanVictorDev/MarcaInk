@@ -12,12 +12,15 @@ Rails.application.routes.draw do
       get "auth/me", to: "auth#me"
 
       resource :dashboard, only: [ :show ], controller: "dashboard"
+      resource :report, only: [ :show ], controller: "reports"
       resource :studio, only: [ :show, :update ]
       resource :schedule, only: [ :show, :update ], controller: "schedule"
       resources :closed_days, only: [ :create, :destroy ]
       resources :services, except: [ :show ]
       resources :artists, only: [ :index, :create, :update, :destroy ]
-      resources :appointments, only: [ :index, :create, :update ]
+      resources :appointments, only: [ :index, :show, :create, :update ] do
+        resources :payments, only: [ :create, :update, :destroy ]
+      end
       resources :notifications, only: [ :index ] do
         collection do
           post :read_all

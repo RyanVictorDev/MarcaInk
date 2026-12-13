@@ -37,6 +37,12 @@ class BookingService
             status: "confirmed"
           )
         )
+        AuditLogger.record!(
+          studio: studio,
+          action: "appointment.created",
+          subject: appointment,
+          summary: "O link marcou #{appointment.customer_name} · #{service.name} · #{AuditLogger.when(starts_at, studio)}"
+        )
       end
     end
 

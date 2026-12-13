@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { LoadingBlock, Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import { api, Studio } from "@/lib/api";
 import { getToken } from "@/lib/auth-store";
@@ -39,7 +40,26 @@ export default function AssinaturaPage() {
     }
   }
 
-  if (!studio) return <p className="text-muted">Carregando...</p>;
+  if (!studio) {
+    return (
+      <LoadingBlock>
+        <Skeleton className="h-9 w-44" />
+        <Card className="space-y-3">
+          <Skeleton className="h-4 w-16" />
+          <Skeleton className="h-8 w-40" />
+          <Skeleton className="h-4 w-48" />
+        </Card>
+        <Card className="space-y-3">
+          <Skeleton className="h-5 w-48" />
+          <div className="flex flex-wrap gap-2">
+            <Skeleton className="h-10 w-28" />
+            <Skeleton className="h-10 w-28" />
+            <Skeleton className="h-10 w-28" />
+          </div>
+        </Card>
+      </LoadingBlock>
+    );
+  }
 
   return (
     <div className="space-y-6">

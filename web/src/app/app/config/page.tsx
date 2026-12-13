@@ -6,6 +6,7 @@ import { Card } from "@/components/ui/card";
 import { DatePicker } from "@/components/ui/date-picker";
 import { TimePicker } from "@/components/ui/time-picker";
 import { Field, TextField } from "@/components/ui/field";
+import { LoadingBlock, Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import { useStaff } from "@/components/staff-context";
 import { api } from "@/lib/api";
@@ -205,7 +206,28 @@ export default function ConfigPage() {
     }
   }
 
-  if (!studio) return <p className="text-muted">Carregando...</p>;
+  if (!studio) {
+    return (
+      <LoadingBlock>
+        <div className="space-y-2">
+          <Skeleton className="h-9 w-56" />
+          <Skeleton className="h-4 w-80 max-w-full" />
+        </div>
+        <div className="grid items-start gap-6 xl:grid-cols-2">
+          <Card className="space-y-4">
+            {Array.from({ length: 5 }, (_, index) => (
+              <Skeleton key={index} className="h-10 w-full" />
+            ))}
+          </Card>
+          <Card className="space-y-3">
+            {Array.from({ length: 4 }, (_, index) => (
+              <Skeleton key={index} className="h-12 w-full" />
+            ))}
+          </Card>
+        </div>
+      </LoadingBlock>
+    );
+  }
 
   return (
     <div className="stencil-in space-y-6">

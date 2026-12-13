@@ -1,16 +1,19 @@
 "use client";
 
 import { ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { EncaixeForm } from "@/components/encaixe-form";
+import { SessionDetail } from "@/components/session-detail";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { DatePicker } from "@/components/ui/date-picker";
 import { Modal } from "@/components/ui/modal";
 import { Select } from "@/components/ui/select";
+import { Skeleton, SkeletonRows } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import { api } from "@/lib/api";
 import { getToken } from "@/lib/auth-store";
 import { useStaff } from "@/components/staff-context";
-import { displayPhone } from "@/lib/validators";
-import { cn, formatDateTime, statusLabel } from "@/lib/utils";
+import { cn, formatDateTime, sessionPriceLabel, statusLabel } from "@/lib/utils";
 
 const STATUSES = ["confirmed", "completed", "cancelled", "no_show"] as const;
 
@@ -51,6 +54,8 @@ type Appointment = {
   customer_email: string;
   customer_phone: string;
   notes: string | null;
+  price_cents?: number | null;
+  price_confirmed?: boolean;
   service: { name: string };
   artist: { id: number; name: string };
 };
@@ -65,9 +70,6 @@ type Page = {
   artists: ArtistOption[];
 };
 
-function clock(iso: string) {
-  return new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
-}
 
 export default function AgendaPage() {
   const toast = useToast();
@@ -87,6 +89,7 @@ export default function AgendaPage() {
   const [loading, setLoading] = useState(true);
   const qRef = useRef("");
   const [selected, setSelected] = useState<Appointment | null>(null);
+  const [encaixeOpen, setEncaixeOpen] = useState(false);
   const close = useCallback(() => setSelected(null), []);
 
   useEffect(() => {
@@ -138,23 +141,6 @@ export default function AgendaPage() {
     };
   }, [page, period, status, artistId, q, onDate, reloadKey, toast]);
 
-  async function setAppointmentStatus(appointment: Appointment, next: string) {
-    const token = getToken();
-    if (!token || appointment.status === next) return;
-    try {
-      const updated = await api<{ appointment: Appointment }>(`/api/v1/appointments/${appointment.id}`, {
-        method: "PATCH",
-        token,
-        body: JSON.stringify({ appointment: { status: next } }),
-      });
-      setSelected(updated.appointment);
-      setReloadKey((current) => current + 1);
-      toast.success(`Marcado como ${statusLabel(next).toLowerCase()}`, appointment.customer_name);
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Não foi possível atualizar o status.");
-    }
-  }
-
   function choosePeriod(next: Period) {
     setPeriod(next);
     setPage(1);
@@ -175,13 +161,30 @@ export default function AgendaPage() {
     const params = new URLSearchParams(window.location.search);
     const id = Number(params.get("sessao"));
     if (!id) return;
+    const open = (match: Appointment) => {
+      setSelected(match);
+      params.delete("sessao");
+      const next = params.toString();
+      window.history.replaceState(null, "", next ? `/app/agenda?${next}` : "/app/agenda");
+    };
     const match = items.find((item) => item.id === id);
-    if (!match) return;
-    setSelected(match);
-    params.delete("sessao");
-    const next = params.toString();
-    window.history.replaceState(null, "", next ? `/app/agenda?${next}` : "/app/agenda");
-  }, [items]);
+    if (match) {
+      open(match);
+      return;
+    }
+    if (loading) return;
+    const token = getToken();
+    if (!token) return;
+    let ignore = false;
+    api<{ appointment: Appointment }>(`/api/v1/appointments/${id}`, { token })
+      .then((data) => {
+        if (!ignore) open(data.appointment);
+      })
+      .catch(() => {});
+    return () => {
+      ignore = true;
+    };
+  }, [items, loading]);
 
   const narrowed = Boolean(q || status || artistId || (onDate && period !== "all"));
   const empty = !loading && items.length === 0;
@@ -190,9 +193,12 @@ export default function AgendaPage() {
 
   return (
     <div className="flex flex-col gap-4 md:min-h-0 md:flex-1 md:gap-6">
-      <div>
-        <h1 className="text-2xl font-semibold md:text-3xl">Agenda</h1>
-        <p className="text-sm text-muted md:text-base">{role === "artist" ? "Somente as suas sessões." : "Gerencie status das sessões"}</p>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold md:text-3xl">Agenda</h1>
+          <p className="text-sm text-muted md:text-base">{role === "artist" ? "Somente as suas sessões." : "Gerencie status das sessões"}</p>
+        </div>
+        <Button type="button" onClick={() => setEncaixeOpen(true)}>Encaixe</Button>
       </div>
 
       <div className="sticky top-0 z-20 -mx-1 space-y-2 bg-background/95 px-1 py-2 backdrop-blur md:static md:mx-0 md:space-y-3 md:bg-transparent md:px-0 md:py-0 md:backdrop-blur-none">
@@ -256,9 +262,15 @@ export default function AgendaPage() {
 
       <Card className="space-y-2 p-3 md:min-h-0 md:flex-1 md:space-y-3 md:overflow-y-auto md:p-6">
         <div className="flex items-center justify-between gap-3 text-sm text-muted">
-          <p>{loading && items.length === 0 ? "Carregando..." : total === 0 ? "Nenhuma sessão" : total === 1 ? "1 sessão" : `${total} sessões`}</p>
+          {loading && items.length === 0 ? <Skeleton className="h-4 w-24" /> : <p>{total === 0 ? "Nenhuma sessão" : total === 1 ? "1 sessão" : `${total} sessões`}</p>}
           {total > 0 && <p>{rangeStart}–{rangeEnd}</p>}
         </div>
+        {loading && items.length === 0 && (
+          <div aria-busy="true">
+            <span className="sr-only">Carregando</span>
+            <SkeletonRows count={5} />
+          </div>
+        )}
         {empty && (
           <p className="text-sm text-muted">
             {narrowed ? "Nenhuma sessão com esses filtros." : onDate ? "Nenhuma sessão nessa data." : period === "upcoming" ? "Nada pela frente." : period === "past" ? "Nenhuma sessão passada." : "Sem agendamentos ainda."}
@@ -278,6 +290,7 @@ export default function AgendaPage() {
                 {role === "artist" ? "" : ` · ${appointment.artist.name}`}
               </span>
               <span className="block text-sm text-foreground">{formatDateTime(appointment.starts_at)}</span>
+              <span className="block text-xs text-muted">{sessionPriceLabel(appointment.price_cents, Boolean(appointment.price_confirmed))}</span>
             </span>
             <span className={cn("shrink-0 rounded-xl border px-2.5 py-1 text-xs font-medium md:px-3 md:text-sm", STATUS_TONE[appointment.status]?.active ?? "border-card-border text-muted")}>
               {statusLabel(appointment.status)}
@@ -308,51 +321,16 @@ export default function AgendaPage() {
       </Card>
 
       <Modal open={selected !== null} title={selected?.customer_name ?? "Sessão"} onClose={close}>
-        {selected && (
-          <div className="space-y-5">
-            <div className="space-y-1 text-sm">
-              <p className="text-foreground">{formatDateTime(selected.starts_at)} – {clock(selected.ends_at)}</p>
-              <p className="text-muted">
-                {selected.service.name}
-                {role === "artist" ? "" : ` · ${selected.artist.name}`}
-              </p>
-              <p className="text-muted">{selected.source === "manual" ? "Lançado pela equipe" : "Marcado pelo link"}</p>
-            </div>
-            <dl className="space-y-2 text-sm">
-              <div>
-                <dt className="text-muted">WhatsApp</dt>
-                <dd><a className="text-accent hover:underline" href={`https://wa.me/55${selected.customer_phone.replace(/\D/g, "")}`}>{displayPhone(selected.customer_phone)}</a></dd>
-              </div>
-              <div>
-                <dt className="text-muted">E-mail</dt>
-                <dd><a className="text-accent hover:underline" href={`mailto:${selected.customer_email}`}>{selected.customer_email}</a></dd>
-              </div>
-              {selected.notes && (
-                <div>
-                  <dt className="text-muted">Observação</dt>
-                  <dd className="whitespace-pre-wrap text-foreground">{selected.notes}</dd>
-                </div>
-              )}
-            </dl>
-            <div className="flex flex-wrap gap-2">
-              {STATUSES.map((item) => {
-                const chosen = selected.status === item;
-                const tone = STATUS_TONE[item];
-                return (
-                  <button
-                    key={item}
-                    type="button"
-                    aria-pressed={chosen}
-                    className={cn("rounded-xl border px-3 py-1.5 text-sm font-medium transition", chosen ? tone.active : tone.idle)}
-                    onClick={() => setAppointmentStatus(selected, item)}
-                  >
-                    {statusLabel(item)}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
+        {selected && <SessionDetail id={selected.id} role={role} onChanged={() => setReloadKey((current) => current + 1)} />}
+      </Modal>
+      <Modal open={encaixeOpen} title="Encaixe" onClose={() => setEncaixeOpen(false)}>
+        <EncaixeForm
+          role={role}
+          onCreated={() => {
+            setEncaixeOpen(false);
+            setReloadKey((current) => current + 1);
+          }}
+        />
       </Modal>
     </div>
   );

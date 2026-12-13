@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/card";
 import { Field } from "@/components/ui/field";
 import { Modal } from "@/components/ui/modal";
 import { Select } from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import { useStaff } from "@/components/staff-context";
 import { ASSIGNABLE_ROLES, roleLabel, StaffRole } from "@/lib/roles";
@@ -189,7 +190,21 @@ export default function ArtistsPage() {
         </Button>
       </div>
 
-      {loading && <p className="text-sm text-muted">Carregando equipe...</p>}
+      {loading && (
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3" aria-busy="true">
+          <span className="sr-only">Carregando equipe</span>
+          {Array.from({ length: 3 }, (_, index) => (
+            <Card key={index} className="space-y-3">
+              <div className="flex items-center gap-3">
+                <Skeleton className="h-4 w-4 rounded-full" />
+                <Skeleton className="h-6 w-36" />
+              </div>
+              <Skeleton className="h-4 w-48" />
+              <Skeleton className="h-3 w-24" />
+            </Card>
+          ))}
+        </div>
+      )}
       {loadError && <p className="text-sm text-danger">{loadError}</p>}
       {!loading && artists.length === 0 && <p className="text-sm text-muted">Nenhum tatuador no link ainda.</p>}
 

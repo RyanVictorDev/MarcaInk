@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { createContext, ReactNode, useContext, useEffect, useState } from "react";
+import { ShellSkeleton } from "@/components/ui/skeleton";
 import { api, Studio } from "@/lib/api";
 import { clearToken, getToken } from "@/lib/auth-store";
 import { asRole, StaffRole } from "@/lib/roles";
@@ -41,7 +42,7 @@ export function StaffProvider({ children }: { children: ReactNode }) {
   }, [router]);
 
   if (!state) {
-    return <p className="p-6 text-sm text-muted">Carregando painel...</p>;
+    return <ShellSkeleton />;
   }
 
   return <StaffContext.Provider value={state}>{children}</StaffContext.Provider>;

@@ -8,6 +8,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field } from "@/components/ui/field";
+import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "@/lib/api";
 import { validatePassword } from "@/lib/validators";
 
@@ -122,7 +123,17 @@ export default function ResetPasswordPage() {
           </Link>
         </div>
       </div>
-      <Suspense fallback={<Card className="ink-frame"><p className="text-sm text-muted">Carregando...</p></Card>}>
+      <Suspense
+        fallback={
+          <Card className="ink-frame space-y-4" aria-busy="true">
+            <span className="sr-only">Carregando</span>
+            <Skeleton className="h-7 w-48" />
+            <Skeleton className="h-10 w-full" />
+            <Skeleton className="h-10 w-full" />
+            <Skeleton className="h-10 w-full" />
+          </Card>
+        }
+      >
         <ResetPasswordForm />
       </Suspense>
     </div>

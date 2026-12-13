@@ -9,6 +9,7 @@ import { Field, TextField } from "@/components/ui/field";
 import Link from "next/link";
 import { Logo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { Skeleton } from "@/components/ui/skeleton";
 import { PublicStudioResponse, publicApi, Slot } from "@/lib/api";
 import { displayPhone, formatBrazilPhone, normalizePhone, validateBrazilPhone, validateEmail, validateNotes, validatePersonName } from "@/lib/validators";
 import { cn, formatMoney } from "@/lib/utils";
@@ -41,6 +42,7 @@ export default function PublicBookingPage() {
   const [serviceId, setServiceId] = useState<number | null>(null);
   const [artistId, setArtistId] = useState<number | null>(null);
   const [slots, setSlots] = useState<Slot[]>([]);
+  const [slotsLoading, setSlotsLoading] = useState(false);
   const [startsAt, setStartsAt] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [done, setDone] = useState(false);
@@ -59,6 +61,7 @@ export default function PublicBookingPage() {
   useEffect(() => {
     if (!serviceId || !artistId) return;
     let cancelled = false;
+    setSlotsLoading(true);
     setSlots([]);
     setStartsAt(null);
     const from = new Date().toISOString().slice(0, 10);
@@ -69,6 +72,9 @@ export default function PublicBookingPage() {
       })
       .catch(() => {
         if (!cancelled) setSlots([]);
+      })
+      .finally(() => {
+        if (!cancelled) setSlotsLoading(false);
       });
     return () => {
       cancelled = true;
@@ -135,7 +141,14 @@ export default function PublicBookingPage() {
     return (
       <div className="mx-auto min-h-screen max-w-2xl px-4 pb-16 pt-8">
         <BookingTop />
-        <p className="p-8 text-center text-muted">Carregando estúdio...</p>
+        <div className="space-y-4" aria-busy="true">
+          <span className="sr-only">Carregando estúdio</span>
+          <Skeleton className="h-10 w-48" />
+          <Skeleton className="h-4 w-64 max-w-full" />
+          <Skeleton className="h-28 w-full" />
+          <Skeleton className="h-16 w-full" />
+          <Skeleton className="h-16 w-full" />
+        </div>
       </div>
     );
   }
@@ -263,7 +276,10 @@ export default function PublicBookingPage() {
               <h2 className="font-medium">Horários disponíveis</h2>
               <p className="text-sm text-muted">{service?.name}</p>
               <div className="grid max-h-72 grid-cols-2 gap-2 overflow-y-auto sm:grid-cols-3">
-                {slots.map((slot) => (
+                {slotsLoading &&
+                  Array.from({ length: 6 }, (_, index) => <Skeleton key={index} className="h-9" />)}
+                {!slotsLoading &&
+                  slots.map((slot) => (
                   <button
                     key={slot.starts_at}
                     type="button"
@@ -276,7 +292,7 @@ export default function PublicBookingPage() {
                     {slot.label}
                   </button>
                 ))}
-                {slots.length === 0 && <p className="col-span-full text-sm text-muted">Sem horários neste período.</p>}
+                {!slotsLoading && slots.length === 0 && <p className="col-span-full text-sm text-muted">Sem horários neste período.</p>}
               </div>
               <div className="flex gap-2">
                 <Button variant="ghost" onClick={() => setStep(1)}>

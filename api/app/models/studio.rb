@@ -5,6 +5,8 @@ class Studio < ApplicationRecord
   has_many :closed_days, dependent: :destroy
   has_many :blocks, dependent: :destroy
   has_many :appointments, dependent: :destroy
+  has_many :payments, dependent: :destroy
+  has_many :audit_events, dependent: :delete_all
   has_many :notifications, dependent: :delete_all
 
   validates :name, :slug, presence: true

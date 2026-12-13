@@ -28,6 +28,13 @@ module Api
           end
         end
 
+        AuditLogger.record!(
+          studio: current_studio,
+          user: current_user,
+          action: "schedule.updated",
+          subject: current_studio,
+          summary: "#{current_user.name} atualizou o funcionamento da semana"
+        )
         render json: { hours: hour_rows, closed_days: closed_days_json }
       end
 

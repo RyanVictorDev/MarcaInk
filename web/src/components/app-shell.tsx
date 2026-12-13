@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Calendar, CreditCard, LayoutDashboard, LogOut, Scissors, Settings, Users } from "lucide-react";
+import { Calendar, CreditCard, LayoutDashboard, LogOut, Receipt, Scissors, Settings, Users } from "lucide-react";
 import { ReactNode, useEffect } from "react";
 import { BookingAlertsButton, BookingAlertsProvider } from "@/components/booking-alerts";
 import { Logo } from "@/components/logo";
@@ -18,6 +18,7 @@ import { useStaff } from "@/components/staff-context";
 const links = [
   { href: "/app", label: "Dashboard", icon: LayoutDashboard },
   { href: "/app/agenda", label: "Agenda", icon: Calendar },
+  { href: "/app/relatorio", label: "Relatório", icon: Receipt },
   { href: "/app/servicos", label: "Serviços", icon: Scissors },
   { href: "/app/tatuadores", label: "Tatuadores", icon: Users },
   { href: "/app/assinatura", label: "Assinatura", icon: CreditCard },

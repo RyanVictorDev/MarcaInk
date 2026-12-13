@@ -7,8 +7,26 @@ export function cn(...inputs: ClassValue[]) {
 
 export function formatMoney(cents: number) {
   if (!cents) return "Sob consulta";
+  return formatBrl(cents);
+}
+
+export function formatBrl(cents: number) {
   return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(cents / 100);
 }
+
+export function sessionPriceLabel(cents: number | null | undefined, confirmed: boolean) {
+  if (cents == null) return "A confirmar";
+  const value = formatBrl(cents);
+  return confirmed ? value : `A partir de ${value}`;
+}
+
+export const PAYMENT_LABELS: Record<string, string> = {
+  pix: "Pix",
+  cash: "Dinheiro",
+  credit: "Crédito",
+  debit: "Débito",
+  other: "Outro",
+};
 
 const STATUS_LABELS: Record<string, string> = {
   pending: "Pendente",

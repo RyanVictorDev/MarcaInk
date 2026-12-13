@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_25_233000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_13_170000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -29,7 +29,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_25_233000) do
     t.bigint "artist_id", null: false
     t.bigint "service_id", null: false
     t.string "customer_name", null: false
-    t.string "customer_email", null: false
+    t.string "customer_email"
     t.string "customer_phone", null: false
     t.text "notes"
     t.datetime "starts_at", null: false
@@ -39,6 +39,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_25_233000) do
     t.string "cancel_token", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "price_cents"
+    t.boolean "price_confirmed", default: false, null: false
     t.index ["artist_id", "starts_at"], name: "index_appointments_on_artist_id_and_starts_at"
     t.index ["artist_id"], name: "index_appointments_on_artist_id"
     t.index ["cancel_token"], name: "index_appointments_on_cancel_token", unique: true
@@ -73,6 +75,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_25_233000) do
     t.check_constraint "starts_at IS NULL AND ends_at IS NULL OR starts_at IS NOT NULL AND ends_at IS NOT NULL AND ends_at > starts_at", name: "closed_days_window"
   end
 
+  create_table "audit_events", force: :cascade do |t|
+    t.bigint "studio_id", null: false
+    t.bigint "user_id"
+    t.string "action", null: false
+    t.string "subject_type", null: false
+    t.bigint "subject_id", null: false
+    t.text "summary", null: false
+    t.jsonb "metadata", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.index ["studio_id", "created_at"], name: "index_audit_events_on_studio_id_and_created_at"
+    t.index ["studio_id"], name: "index_audit_events_on_studio_id"
+    t.index ["subject_type", "subject_id", "created_at"], name: "index_audit_events_on_subject"
+    t.index ["user_id"], name: "index_audit_events_on_user_id"
+  end
+
   create_table "notifications", force: :cascade do |t|
     t.bigint "studio_id", null: false
     t.bigint "user_id", null: false
@@ -85,6 +102,24 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_25_233000) do
     t.index ["studio_id"], name: "index_notifications_on_studio_id"
     t.index ["user_id", "created_at"], name: "index_notifications_on_user_id_and_created_at"
     t.index ["user_id"], name: "index_notifications_on_unread_user", where: "(read_at IS NULL)"
+  end
+
+  create_table "payments", force: :cascade do |t|
+    t.bigint "studio_id", null: false
+    t.bigint "appointment_id", null: false
+    t.bigint "user_id"
+    t.integer "amount_cents", null: false
+    t.string "method", null: false
+    t.string "note"
+    t.datetime "paid_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["appointment_id"], name: "index_payments_on_appointment_id"
+    t.index ["studio_id", "paid_at"], name: "index_payments_on_studio_id_and_paid_at"
+    t.index ["studio_id"], name: "index_payments_on_studio_id"
+    t.index ["user_id"], name: "index_payments_on_user_id"
+    t.check_constraint "amount_cents >= 0 AND amount_cents < 100000000", name: "payments_amount_range"
+    t.check_constraint "method IN ('pix', 'cash', 'credit', 'debit', 'other')", name: "payments_method"
   end
 
   create_table "services", force: :cascade do |t|
@@ -148,12 +183,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_25_233000) do
     t.index ["studio_id"], name: "index_working_hours_on_studio_id"
   end
 
+  add_foreign_key "audit_events", "studios"
+  add_foreign_key "audit_events", "users"
   add_foreign_key "appointments", "services"
   add_foreign_key "appointments", "studios"
   add_foreign_key "appointments", "users", column: "artist_id"
   add_foreign_key "blocks", "studios"
   add_foreign_key "blocks", "users", column: "artist_id"
   add_foreign_key "closed_days", "studios"
+  add_foreign_key "payments", "appointments"
+  add_foreign_key "payments", "studios"
+  add_foreign_key "payments", "users"
   add_foreign_key "notifications", "appointments", on_delete: :cascade
   add_foreign_key "notifications", "studios", on_delete: :cascade
   add_foreign_key "notifications", "users", on_delete: :cascade

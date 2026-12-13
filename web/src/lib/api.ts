@@ -6,13 +6,17 @@ function resolveApiUrl(): string {
 
 const API_URL = resolveApiUrl();
 
+export type Overlap = { id: number; customer_name: string; starts_at: string; ends_at: string; service: string };
+
 export class ApiError extends Error {
   status: number;
   fields?: Record<string, string[]>;
-  constructor(message: string, status: number, fields?: Record<string, string[]>) {
+  overlaps?: Overlap[];
+  constructor(message: string, status: number, fields?: Record<string, string[]>, overlaps?: Overlap[]) {
     super(message);
     this.status = status;
     this.fields = fields;
+    this.overlaps = overlaps;
   }
 }
 
@@ -32,7 +36,7 @@ export async function api<T>(
 
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new ApiError(data.error ?? "Erro na requisição", res.status, data.fields);
+    throw new ApiError(data.error ?? "Erro na requisição", res.status, data.fields, data.overlaps);
   }
   return data as T;
 }
@@ -85,6 +89,9 @@ export type Studio = {
 export type DashboardData = {
   today_count: number;
   week_count: number;
+  today_cents: number;
+  today_by_method: Record<string, number>;
+  open_quotes: number;
   upcoming: {
     id: number;
     starts_at: string;
@@ -92,7 +99,10 @@ export type DashboardData = {
     service: string;
     artist: string;
     status: string;
+    price_cents: number | null;
+    price_confirmed: boolean;
   }[];
+  activity: { id: number; summary: string; created_at: string }[];
   public_booking_url: string;
   cancellation_rate: number;
 };

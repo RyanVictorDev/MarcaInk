@@ -6,6 +6,7 @@ import { useToast } from "@/components/ui/toast";
 import { Card } from "@/components/ui/card";
 import { Field } from "@/components/ui/field";
 import { Modal } from "@/components/ui/modal";
+import { Skeleton } from "@/components/ui/skeleton";
 import { ApiError, api } from "@/lib/api";
 import { getToken } from "@/lib/auth-store";
 import { parsePriceToCents, validateDuration, validateServiceName } from "@/lib/validators";
@@ -187,7 +188,19 @@ export default function ServicosPage() {
         </Button>
       </div>
 
-      {loading && <p className="text-sm text-muted">Carregando serviços...</p>}
+      {loading && (
+        <div className="grid gap-4 md:grid-cols-2" aria-busy="true">
+          <span className="sr-only">Carregando serviços</span>
+          {Array.from({ length: 4 }, (_, index) => (
+            <Card key={index} className="space-y-3">
+              <Skeleton className="h-3 w-20" />
+              <Skeleton className="h-6 w-40" />
+              <Skeleton className="h-4 w-24" />
+              <Skeleton className="h-4 w-28" />
+            </Card>
+          ))}
+        </div>
+      )}
       {loadError && (
         <p role="alert" className="text-sm text-danger">
           {loadError}
