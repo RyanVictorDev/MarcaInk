@@ -83,6 +83,8 @@ html {
   scroll-behavior: smooth;
   scroll-padding-top: 5.5rem;
   background: var(--background);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 body {
@@ -132,6 +134,16 @@ body {
 }
 
 @media (max-width: 767px) {
+  .app-scroll main {
+    touch-action: pan-y pinch-zoom;
+  }
+
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+
   .app-scroll,
   .app-scroll * {
     scrollbar-width: none;

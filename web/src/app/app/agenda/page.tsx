@@ -192,7 +192,7 @@ export default function AgendaPage() {
   const rangeEnd = Math.min(page * 20, total);
 
   return (
-    <div className="flex flex-col gap-4 md:min-h-0 md:flex-1 md:gap-6">
+    <div className="flex min-w-0 flex-col gap-4 md:min-h-0 md:flex-1 md:gap-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold md:text-3xl">Agenda</h1>
@@ -201,7 +201,7 @@ export default function AgendaPage() {
         <Button type="button" onClick={() => setEncaixeOpen(true)}>Encaixe</Button>
       </div>
 
-      <div className="sticky top-0 z-20 -mx-1 space-y-2 bg-background/95 px-1 py-2 backdrop-blur md:static md:mx-0 md:space-y-3 md:bg-transparent md:px-0 md:py-0 md:backdrop-blur-none">
+      <div className="sticky top-0 z-20 min-w-0 space-y-2 bg-background/95 py-2 backdrop-blur md:static md:space-y-3 md:bg-transparent md:py-0 md:backdrop-blur-none">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           <input
             type="search"
@@ -260,7 +260,7 @@ export default function AgendaPage() {
         )}
       </div>
 
-      <Card className="space-y-2 p-3 md:min-h-0 md:flex-1 md:space-y-3 md:overflow-y-auto md:p-6">
+      <Card className="min-w-0 space-y-2 p-3 md:min-h-0 md:flex-1 md:space-y-3 md:overflow-y-auto md:p-6">
         <div className="flex items-center justify-between gap-3 text-sm text-muted">
           {loading && items.length === 0 ? <Skeleton className="h-4 w-24" /> : <p>{total === 0 ? "Nenhuma sessão" : total === 1 ? "1 sessão" : `${total} sessões`}</p>}
           {total > 0 && <p>{rangeStart}–{rangeEnd}</p>}
@@ -281,7 +281,7 @@ export default function AgendaPage() {
             key={appointment.id}
             type="button"
             onClick={() => setSelected(appointment)}
-            className="flex w-full items-center justify-between gap-3 rounded-xl border border-card-border bg-surface-muted p-3 text-left transition hover:border-accent/50 md:p-4"
+            className="flex w-full min-w-0 max-w-full items-center justify-between gap-3 rounded-xl border border-card-border bg-surface-muted p-3 text-left transition hover:border-accent/50 md:p-4"
           >
             <span className="min-w-0">
               <span className="block truncate font-medium text-foreground">{appointment.customer_name}</span>
@@ -298,7 +298,7 @@ export default function AgendaPage() {
           </button>
         ))}
         {totalPages > 1 && (
-          <div className="flex items-center justify-between gap-3 pt-2">
+          <div className="flex min-w-0 items-center justify-between gap-3 pt-2">
             <button
               type="button"
               disabled={page <= 1 || loading}
@@ -307,7 +307,7 @@ export default function AgendaPage() {
             >
               Anterior
             </button>
-            <p className="text-sm text-muted">Página {page} de {totalPages}</p>
+            <p className="min-w-0 truncate text-center text-sm text-muted">Página {page} de {totalPages}</p>
             <button
               type="button"
               disabled={page >= totalPages || loading}

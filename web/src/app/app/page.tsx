@@ -73,9 +73,9 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-semibold">Dashboard</h1>
+      <div className="flex min-w-0 flex-col items-start gap-3 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between sm:gap-4">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-semibold sm:text-3xl">Dashboard</h1>
           <p className="text-muted">{ownAgenda ? "Visão da sua agenda" : "Visão rápida do estúdio"}</p>
         </div>
         <Link href={data.public_booking_url} target="_blank" rel="noopener noreferrer">
