@@ -166,7 +166,7 @@ export default function ArtistsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-semibold">Tatuadores</h1>
+          <h1 className="text-3xl font-semibold">Equipe</h1>
           <p className="mt-1 text-sm text-muted">Quem aparece no link para o cliente escolher. Inclua alguém novo quando entrar na equipe.</p>
           {atLimit && artistLimit !== null && (
             <p className="mt-2 text-sm text-muted">
@@ -186,7 +186,7 @@ export default function ArtistsPage() {
           disabled={atLimit}
           className={atLimit ? "text-muted shadow-none hover:translate-y-0 hover:border-card-border hover:shadow-none disabled:opacity-100" : undefined}
         >
-          {atLimit ? "Limite do plano" : "Novo tatuador"}
+          Novo tatuador
         </Button>
       </div>
 

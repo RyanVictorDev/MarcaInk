@@ -52,7 +52,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={api}>
       {children}
-      <div className="pointer-events-none fixed bottom-20 right-3 z-[90] flex w-[min(22rem,calc(100vw-1.5rem))] flex-col gap-2 md:bottom-6 md:right-6">
+      <div className="pointer-events-none fixed left-3 right-3 top-3 z-[90] flex flex-col gap-2 md:bottom-6 md:left-auto md:right-6 md:top-auto md:w-[22rem]">
         {toasts.map((toast) => (
           <ToastCard key={toast.id} toast={toast} onClose={() => dismiss(toast.id)} />
         ))}

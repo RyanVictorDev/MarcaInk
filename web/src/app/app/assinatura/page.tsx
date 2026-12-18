@@ -7,7 +7,8 @@ import { LoadingBlock, Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import { api, Studio } from "@/lib/api";
 import { getToken } from "@/lib/auth-store";
-import { statusLabel } from "@/lib/utils";
+import { cn, statusLabel } from "@/lib/utils";
+import { PLANS, planName } from "@/lib/plans";
 
 export default function AssinaturaPage() {
   const toast = useToast();
@@ -63,28 +64,44 @@ export default function AssinaturaPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-3xl font-semibold">Assinatura</h1>
+      <h1 className="text-3xl font-semibold">Plano</h1>
       <Card>
-        <p className="text-sm text-muted">Status</p>
+        <p className="text-sm text-muted">Situação</p>
         <p className="mt-1 text-2xl font-semibold">{statusLabel(studio.subscription_status)}</p>
         <p className="mt-2 text-sm text-muted">
-          Plano atual: <span className="text-foreground">{studio.plan}</span>
+          Plano atual: <span className="text-foreground">{planName(studio.plan)}</span>
         </p>
-        {studio.trial_ends_at && (
-          <p className="mt-1 text-sm text-muted">Trial até {new Date(studio.trial_ends_at).toLocaleDateString("pt-BR")}</p>
+        {studio.subscription_status === "trialing" && studio.trial_ends_at && (
+          <p className="mt-1 text-sm text-muted">Teste grátis até {new Date(studio.trial_ends_at).toLocaleDateString("pt-BR")}</p>
         )}
       </Card>
-      <Card className="space-y-3">
-        <p className="font-medium">Ativar com AbacatePay</p>
-        <p className="text-sm text-muted">Pagamento recorrente via AbacatePay (Pix ou cartão).</p>
-        <div className="flex flex-wrap gap-2">
-          {["solo", "studio", "pro"].map((plan) => (
-            <Button key={plan} variant="outline" onClick={() => activate(plan)}>
-              Plano {plan}
-            </Button>
-          ))}
+      <div>
+        <p className="font-medium">Escolha o plano</p>
+        <p className="mt-1 text-sm text-muted">Pagamento recorrente pelo AbacatePay, no Pix ou no cartão.</p>
+        <div className="mt-4 grid gap-3 md:grid-cols-3">
+          {PLANS.map((plan) => {
+            const current = plan.id === studio.plan && studio.subscription_status === "active";
+            return (
+              <Card key={plan.id} className={cn("flex flex-col", plan.id === studio.plan && "border-accent/50")}>
+                <p className="text-sm text-muted">{plan.name}</p>
+                <p className="mt-1 text-2xl font-semibold">
+                  {plan.price}
+                  <span className="text-sm font-normal text-muted">/mês</span>
+                </p>
+                <p className="mt-1 text-sm text-muted">{plan.artists}</p>
+                <Button
+                  className="mt-4"
+                  variant={plan.highlight ? "primary" : "outline"}
+                  disabled={current}
+                  onClick={() => activate(plan.id)}
+                >
+                  {current ? "Seu plano" : `Assinar ${plan.name}`}
+                </Button>
+              </Card>
+            );
+          })}
         </div>
-      </Card>
+      </div>
     </div>
   );
 }

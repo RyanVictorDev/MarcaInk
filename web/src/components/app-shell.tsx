@@ -16,12 +16,12 @@ import { cn } from "@/lib/utils";
 import { useStaff } from "@/components/staff-context";
 
 const links = [
-  { href: "/app", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/app", label: "Início", icon: LayoutDashboard },
   { href: "/app/agenda", label: "Agenda", icon: Calendar },
-  { href: "/app/relatorio", label: "Relatório", icon: Receipt },
+  { href: "/app/relatorio", label: "Caixa", icon: Receipt },
   { href: "/app/servicos", label: "Serviços", icon: Scissors },
-  { href: "/app/tatuadores", label: "Tatuadores", icon: Users },
-  { href: "/app/assinatura", label: "Assinatura", icon: CreditCard },
+  { href: "/app/tatuadores", label: "Equipe", icon: Users },
+  { href: "/app/assinatura", label: "Plano", icon: CreditCard },
   { href: "/app/config", label: "Configurações", icon: Settings },
 ];
 

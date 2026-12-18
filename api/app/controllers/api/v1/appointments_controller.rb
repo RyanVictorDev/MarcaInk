@@ -150,7 +150,13 @@ module Api
 
       def filtered_appointments
         scope = visible_appointments
-        scope = scope.where(status: params[:status]) if STATUSES.include?(params[:status])
+        if STATUSES.include?(params[:status])
+          scope = scope.where(status: params[:status])
+        elsif period == "upcoming"
+          # Em "Próximos", sessão cancelada ou falta não ocupa a agenda. Para
+          # ver essas, o filtro de status continua mostrando.
+          scope = scope.occupying
+        end
         scope = scope.where(artist_id: params[:artist_id]) if current_user.manager? && params[:artist_id].present?
         scope = case period
         when "past" then scope.where(starts_at: ...Time.current)

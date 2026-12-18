@@ -20,10 +20,25 @@ type Props = {
   onCreated: () => void;
 };
 
-function todayISO() {
+function pad(value: number) {
+  return String(value).padStart(2, "0");
+}
+
+// Próxima meia hora a partir de agora. Depois das 21h, sugere amanhã às 10h.
+function nextSlot() {
   const now = new Date();
-  const local = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
-  return local.toISOString().slice(0, 10);
+  const next = new Date(now);
+  next.setSeconds(0, 0);
+  next.setMinutes(now.getMinutes() < 30 ? 30 : 60);
+  if (next.getHours() >= 21 || next.getDate() !== now.getDate()) {
+    const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 10, 0);
+    return { date: localISO(tomorrow), time: "10:00" };
+  }
+  return { date: localISO(next), time: `${pad(next.getHours())}:${pad(next.getMinutes())}` };
+}
+
+function localISO(value: Date) {
+  return `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())}`;
 }
 
 function combine(date: string, time: string) {
@@ -41,8 +56,9 @@ export function EncaixeForm({ role, onCreated }: Props) {
   const [email, setEmail] = useState("");
   const [serviceId, setServiceId] = useState("");
   const [artistId, setArtistId] = useState("");
-  const [date, setDate] = useState(todayISO());
-  const [time, setTime] = useState("15:00");
+  const [initial] = useState(nextSlot);
+  const [date, setDate] = useState(initial.date);
+  const [time, setTime] = useState(initial.time);
   const [price, setPrice] = useState("");
   const [priceTouched, setPriceTouched] = useState(false);
   const [notes, setNotes] = useState("");
@@ -158,7 +174,7 @@ export function EncaixeForm({ role, onCreated }: Props) {
           options={services.map((service) => ({ value: String(service.id), label: service.name }))}
           onChange={chooseService}
         />
-        {errors.service && <span className="mt-1 block text-sm text-red-300">{errors.service}</span>}
+        {errors.service && <span className="mt-1 block text-sm text-danger">{errors.service}</span>}
       </label>
       {role !== "artist" && (
         <label className="block text-sm text-muted">
@@ -168,24 +184,27 @@ export function EncaixeForm({ role, onCreated }: Props) {
             options={artists.map((artist) => ({ value: String(artist.id), label: artist.name }))}
             onChange={setArtistId}
           />
-          {errors.artist && <span className="mt-1 block text-sm text-red-300">{errors.artist}</span>}
+          {errors.artist && <span className="mt-1 block text-sm text-danger">{errors.artist}</span>}
         </label>
       )}
       <div className="flex flex-wrap items-end gap-3">
         <label className="text-sm text-muted">
           <span className="mb-1.5 block">Dia</span>
           <DatePicker value={date} onChange={setDate} />
-          {errors.date && <span className="mt-1 block text-sm text-red-300">{errors.date}</span>}
+          {errors.date && <span className="mt-1 block text-sm text-danger">{errors.date}</span>}
         </label>
         <TimePicker ariaLabel="Horário do encaixe" kicker="Hora" value={time} onChange={setTime} />
       </div>
+      {new Date(combine(date, time)) < new Date() && (
+        <p className="-mt-2 text-sm text-accent">Esse horário já passou. A sessão vai direto para Passados.</p>
+      )}
       <Field
         label="Valor"
         name="price"
         inputMode="decimal"
         value={price}
         error={errors.price}
-        placeholder="450,00"
+        placeholder="A confirmar"
         hint="Vazio fica a confirmar. Dá para fechar o orçamento depois."
         onChange={(event) => {
           setPriceTouched(true);

@@ -94,4 +94,15 @@ class AppointmentsTest < ActionDispatch::IntegrationTest
     }
     assert_response :not_found
   end
+
+  test "próximos esconde cancelada, mas o filtro de status mostra" do
+    create_appointment(artist: @artist, hour: 11)
+    create_appointment(artist: @artist, hour: 15, status: "cancelled")
+
+    get "/api/v1/appointments", headers: auth_headers(@owner)
+    assert_equal [ "confirmed" ], json["appointments"].map { |row| row["status"] }
+
+    get "/api/v1/appointments", headers: auth_headers(@owner), params: { status: "cancelled" }
+    assert_equal [ "cancelled" ], json["appointments"].map { |row| row["status"] }
+  end
 end

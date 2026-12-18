@@ -280,7 +280,7 @@ export default function ServicosPage() {
             inputMode="decimal"
             value={price}
             error={fieldErrors.price_from_cents}
-            placeholder="450,00"
+            placeholder="Sob consulta"
             hint="Deixe vazio para aparecer como sob consulta."
             onChange={(e) => setPrice(e.target.value)}
           />
