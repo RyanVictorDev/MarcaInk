@@ -28,6 +28,17 @@ type Studio = {
   address?: string | null;
   instagram?: string | null;
   cancellation_policy?: string | null;
+  cancellation_hours: number;
+  buffer_minutes: number;
+  min_booking_hours: number;
+};
+
+type Rules = { cancellation_hours: string; buffer_minutes: string; min_booking_hours: string };
+
+const RULE_LIMITS: Record<keyof Rules, { max: number; label: string }> = {
+  min_booking_hours: { max: 720, label: "Antecedência mínima" },
+  buffer_minutes: { max: 240, label: "Intervalo entre sessões" },
+  cancellation_hours: { max: 720, label: "Prazo para o cliente cancelar" },
 };
 
 type Hour = { day_of_week: number; open: boolean; opens_at: string; closes_at: string };
@@ -63,6 +74,7 @@ export default function ConfigPage() {
   const [address, setAddress] = useState("");
   const [instagram, setInstagram] = useState("");
   const [policy, setPolicy] = useState("");
+  const [rules, setRules] = useState<Rules>({ cancellation_hours: "", buffer_minutes: "", min_booking_hours: "" });
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [hours, setHours] = useState<Hour[]>([]);
   const [savingHours, setSavingHours] = useState(false);
@@ -83,6 +95,11 @@ export default function ConfigPage() {
       setAddress(r.studio.address ?? "");
       setInstagram(r.studio.instagram ?? "");
       setPolicy(r.studio.cancellation_policy ?? "");
+      setRules({
+        cancellation_hours: String(r.studio.cancellation_hours),
+        buffer_minutes: String(r.studio.buffer_minutes),
+        min_booking_hours: String(r.studio.min_booking_hours),
+      });
     });
     api<{ hours: Hour[]; closed_days: ClosedDay[] }>("/api/v1/schedule", { token }).then((r) => {
       setHours(r.hours);
@@ -107,6 +124,12 @@ export default function ConfigPage() {
     if (phoneError) next.phone = phoneError;
     if (instagramError) next.instagram = instagramError;
     if (policyError) next.policy = policyError;
+    (Object.keys(RULE_LIMITS) as (keyof Rules)[]).forEach((key) => {
+      const value = Number(rules[key]);
+      if (rules[key].trim() === "" || !Number.isInteger(value) || value < 0 || value > RULE_LIMITS[key].max) {
+        next[key] = `Use um número inteiro de 0 a ${RULE_LIMITS[key].max}.`;
+      }
+    });
     setFieldErrors(next);
     if (Object.keys(next).length > 0) return;
 
@@ -121,6 +144,9 @@ export default function ConfigPage() {
             address: address.trim(),
             instagram: instagram.trim(),
             cancellation_policy: policy.trim(),
+            cancellation_hours: Number(rules.cancellation_hours),
+            buffer_minutes: Number(rules.buffer_minutes),
+            min_booking_hours: Number(rules.min_booking_hours),
           },
         }),
       });
@@ -262,6 +288,45 @@ export default function ConfigPage() {
               placeholder="@estudio"
               onChange={(e) => setInstagram(e.target.value)}
             />
+            <fieldset className="space-y-4 rounded-xl border border-card-border p-4">
+              <legend className="px-1 text-sm font-medium text-foreground">Regras do link de agendamento</legend>
+              <Field
+                label="Antecedência mínima (horas)"
+                name="min_booking_hours"
+                type="number"
+                inputMode="numeric"
+                min={0}
+                max={720}
+                value={rules.min_booking_hours}
+                error={fieldErrors.min_booking_hours}
+                hint="O cliente não marca para daqui a menos que isso."
+                onChange={(e) => setRules((current) => ({ ...current, min_booking_hours: e.target.value }))}
+              />
+              <Field
+                label="Intervalo entre sessões (minutos)"
+                name="buffer_minutes"
+                type="number"
+                inputMode="numeric"
+                min={0}
+                max={240}
+                value={rules.buffer_minutes}
+                error={fieldErrors.buffer_minutes}
+                hint="Tempo para limpar a maca e preparar a próxima sessão."
+                onChange={(e) => setRules((current) => ({ ...current, buffer_minutes: e.target.value }))}
+              />
+              <Field
+                label="Prazo para o cliente cancelar (horas antes)"
+                name="cancellation_hours"
+                type="number"
+                inputMode="numeric"
+                min={0}
+                max={720}
+                value={rules.cancellation_hours}
+                error={fieldErrors.cancellation_hours}
+                hint="Depois disso, o link de cancelamento para de funcionar."
+                onChange={(e) => setRules((current) => ({ ...current, cancellation_hours: e.target.value }))}
+              />
+            </fieldset>
             <TextField
               label="Política de cancelamento"
               name="cancellation_policy"

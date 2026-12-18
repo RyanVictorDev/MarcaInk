@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
-import { Geist } from "next/font/google";
+import { GeistSans } from "geist/font/sans";
 import "./globals.css";
-
-const geist = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: "MarcaInk — Agenda para estúdios de tatuagem",
@@ -14,7 +12,7 @@ const themeBoot = `(function(){try{var t=localStorage.getItem("marcaink-theme");
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="pt-BR" data-theme="dark" suppressHydrationWarning>
-      <body className={`${geist.variable} antialiased`}>
+      <body className={`${GeistSans.variable} antialiased`}>
         <script dangerouslySetInnerHTML={{ __html: themeBoot }} />
         {children}
       </body>

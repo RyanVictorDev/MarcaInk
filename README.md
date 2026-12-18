@@ -6,8 +6,8 @@ SaaS de agendamento para estúdios de tatuagem — painel do dono, fluxo públic
 
 | Parte | Tecnologia |
 |-------|------------|
-| API | Ruby on Rails 8 (API-only), PostgreSQL |
-| Web | Next.js 15, Tailwind CSS 4, TypeScript |
+| API | Ruby 3.3 · Ruby on Rails 8.1 (API-only), PostgreSQL |
+| Web | Next.js 16, React 19, Tailwind CSS 4, TypeScript |
 
 ## Rodar localmente
 
@@ -38,6 +38,20 @@ npm run dev
 
 Abra [http://127.0.0.1:3042](http://127.0.0.1:3042).
 
+### Testes e checagens
+
+```bash
+cd api
+bin/rails db:create RAILS_ENV=test
+bin/rails test          # testes de request: agendamento, permissões, pagamentos, senha
+bin/rubocop && bin/brakeman
+
+cd ../web
+npm run lint && npx tsc --noEmit && npm run build
+```
+
+O CI em `.github/workflows/ci.yml` roda tudo isso a cada push e pull request.
+
 ### Docker
 
 Sobe Postgres, API e frontend juntos. Senha, segredo e portas ficam no `.env`.
@@ -53,6 +67,17 @@ O site fica em [http://127.0.0.1:3042](http://127.0.0.1:3042) e a API em [http:/
 
 **Conta demo:** `demo@marcaink.app` / `demo12345`  
 **Agenda pública:** `/s/black-needle`
+
+## E-mail
+
+Com `SMTP_ADDRESS` preenchido, a API manda o link de "esqueci minha senha" e a confirmação de agendamento para o cliente, com o link de cancelamento (`/cancelar/<token>`). Sem SMTP, nenhum e-mail sai; a tela de confirmação mostra o link de cancelamento.
+
+`ALLOW_PASSWORD_RESET_PREVIEW=1` mostra o link de redefinição na própria tela quando não há SMTP. Serve só para testar na sua máquina: com isso ligado, quem souber o e-mail troca a senha da conta. Vem desligado e é ignorado em produção.
+
+## Segurança
+
+- Login, cadastro, redefinição de senha, horários públicos, agendamento e cancelamento têm limite de tentativas por IP.
+- Trocar a senha ou desativar alguém derruba as sessões abertas dessa pessoa.
 
 ## AbacatePay
 

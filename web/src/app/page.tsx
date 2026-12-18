@@ -3,11 +3,7 @@ import { HomeHeader } from "@/components/home-header";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 
-const plans = [
-  { name: "Solo", price: "R$ 69", artists: "1 tatuador", highlight: false },
-  { name: "Studio", price: "R$ 129", artists: "Até 5 artistas", highlight: true },
-  { name: "Pro", price: "R$ 199", artists: "Equipe ilimitada", highlight: false },
-];
+import { PLANS as plans } from "@/lib/plans";
 
 export default function HomePage() {
   return (

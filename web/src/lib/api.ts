@@ -55,13 +55,30 @@ export const publicApi = {
       method: "POST",
       body: JSON.stringify({ booking: body }),
     }),
+  cancellation: (token: string) =>
+    api<{ appointment: CancellationInfo }>(`/api/v1/public/bookings/cancel/${encodeURIComponent(token)}`),
+  cancel: (token: string) =>
+    api<{ message: string }>(`/api/v1/public/bookings/cancel/${encodeURIComponent(token)}`, { method: "POST" }),
+};
+
+export type CancellationInfo = {
+  starts_at: string;
+  ends_at: string;
+  status: string;
+  customer_name: string;
+  service: string;
+  artist: string;
+  studio_name: string;
+  studio_slug: string;
+  cancellation_hours: number;
+  cancellable: boolean;
 };
 
 export type Slot = { starts_at: string; ends_at: string; label: string };
 export type BookedAppointment = { id: number; starts_at: string; ends_at: string; cancel_token: string; studio_name: string };
 
 export type PublicStudioResponse = {
-  studio: { name: string; slug: string; address?: string; phone?: string; instagram?: string; cancellation_policy?: string };
+  studio: { name: string; slug: string; address?: string; phone?: string; instagram?: string; cancellation_policy?: string; booking_enabled: boolean };
   services: { id: number; name: string; kind: string; duration_minutes: number; price_from_cents: number }[];
   artists: { id: number; name: string; color: string }[];
 };

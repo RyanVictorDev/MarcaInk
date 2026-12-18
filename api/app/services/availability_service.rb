@@ -12,6 +12,7 @@ class AvailabilityService
     closures = studio.closed_days.where(day: @from_date..@to_date).to_a
     @closed_days = closures.select(&:all_day?).map(&:day)
     @windows = closures.reject(&:all_day?).group_by(&:day)
+    @busy = nil
   end
 
   def slots
@@ -76,14 +77,21 @@ class AvailabilityService
   def slot_free?(start_t, end_t)
     return false if closure_overlaps?(start_t, end_t)
 
-    appointments = @studio.appointments
-      .where(artist_id: @artist.id)
-      .where(status: %w[pending confirmed])
-      .for_range(start_t, end_t)
-    return false if appointments.exists?
+    busy_ranges.none? { |busy_start, busy_end| busy_start < end_t && busy_end > start_t }
+  end
 
-    blocks = @studio.blocks.where(artist_id: @artist.id).where("starts_at < ? AND ends_at > ?", end_t, start_t)
-    !blocks.exists?
+  # Carrega de uma vez as sessões e bloqueios do período, em vez de duas
+  # consultas por slot.
+  def busy_ranges
+    @busy ||= begin
+      range_start = @zone.local(@from_date.year, @from_date.month, @from_date.day) - 1.day
+      range_end = @zone.local(@to_date.year, @to_date.month, @to_date.day) + 2.days
+      appointments = @studio.appointments.occupying.where(artist_id: @artist.id)
+        .for_range(range_start, range_end).pluck(:starts_at, :ends_at)
+      blocks = @studio.blocks.where(artist_id: @artist.id)
+        .where("starts_at < ? AND ends_at > ?", range_end, range_start).pluck(:starts_at, :ends_at)
+      appointments + blocks
+    end
   end
 
   def closure_overlaps?(start_t, end_t)

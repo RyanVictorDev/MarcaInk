@@ -1,12 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { LayoutDashboard, Menu, X } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import { ExternalLink, LayoutDashboard, LogOut, Menu, X } from "lucide-react";
 import { useState } from "react";
 import { BookingAlertsButton } from "@/components/booking-alerts";
 import { Logo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { useStaff } from "@/components/staff-context";
+import { clearToken } from "@/lib/auth-store";
+import { roleLabel } from "@/lib/roles";
 import { cn } from "@/lib/utils";
 
 const SHORT: Record<string, string> = {
@@ -31,6 +34,8 @@ type NavLink = { href: string; label: string; icon: typeof LayoutDashboard };
 
 export function MobileNav({ links }: { links: NavLink[] }) {
   const pathname = usePathname();
+  const router = useRouter();
+  const { studio, user, role } = useStaff();
   const [open, setOpen] = useState(false);
   const columns = COLUMNS[links.length] ?? "grid-cols-3";
 
@@ -53,12 +58,26 @@ export function MobileNav({ links }: { links: NavLink[] }) {
     </header>
 
     {open && (
-      <nav className="fixed inset-0 z-50 flex flex-col gap-2 bg-background/95 p-6 md:hidden">
+      <nav className="fixed inset-0 z-50 flex flex-col gap-2 overflow-y-auto bg-background p-6 md:hidden">
         <div className="mb-4 flex items-center justify-between">
           <Logo />
           <button type="button" aria-label="Fechar" onClick={() => setOpen(false)}>
             <X className="h-6 w-6" />
           </button>
+        </div>
+        <div className="mb-2 rounded-xl bg-surface-muted px-4 py-3 text-sm">
+          <p className="font-medium text-foreground">{studio.name}</p>
+          <p className="text-muted">
+            {user.name} · <span className="text-accent">{roleLabel(role)}</span>
+          </p>
+          <a
+            href={`/s/${studio.slug}`}
+            target="_blank"
+            rel="noreferrer"
+            className="mt-2 inline-flex items-center gap-1 text-accent"
+          >
+            /s/{studio.slug} <ExternalLink className="h-3.5 w-3.5" />
+          </a>
         </div>
         {links.map(({ href, label, icon: Icon }) => (
           <Link
@@ -71,9 +90,20 @@ export function MobileNav({ links }: { links: NavLink[] }) {
             )}
           >
             <Icon className="h-5 w-5" />
-            {SHORT[href] ?? label}
+            {label}
           </Link>
         ))}
+        <button
+          type="button"
+          className="mt-auto flex items-center gap-3 rounded-xl px-4 py-3 text-base text-muted"
+          onClick={() => {
+            clearToken();
+            setOpen(false);
+            router.push("/");
+          }}
+        >
+          <LogOut className="h-5 w-5" /> Sair
+        </button>
       </nav>
     )}
 

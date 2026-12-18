@@ -1,5 +1,5 @@
 class Notification < ApplicationRecord
-  KINDS = %w[booking].freeze
+  KINDS = %w[booking cancellation].freeze
 
   belongs_to :studio
   belongs_to :user

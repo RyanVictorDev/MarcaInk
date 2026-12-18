@@ -1,6 +1,8 @@
 module Api
   module V1
     class AppointmentsController < ApplicationController
+      include VisibleAppointments
+
       before_action :authenticate!
 
       PER_PAGE = 20
@@ -30,7 +32,7 @@ module Api
       def create
         payload = params.require(:appointment)
         payload[:artist_id] = current_user.id if current_user.artist?
-        artist = current_studio.users.find(payload[:artist_id])
+        artist = current_studio.users.artists.find(payload[:artist_id])
         service = current_studio.services.find(payload[:service_id])
         starts = Time.zone.parse(payload[:starts_at].to_s)
         if starts.nil?
@@ -120,6 +122,16 @@ module Api
           raise ActiveRecord::RecordInvalid, appointment
         end
 
+        if needs_overlap_check?(appointment, before) && !ActiveModel::Type::Boolean.new.cast(params[:confirm_overlap])
+          conflicts = Appointment.conflicts_for(
+            studio: current_studio, artist_id: appointment.artist_id,
+            starts_at: appointment.starts_at, ends_at: appointment.ends_at, except_id: appointment.id
+          ).includes(:service)
+          if conflicts.any?
+            return render json: { error: "Esse horário já tem sessão.", overlaps: conflicts.map { |item| overlap_json(item) } }, status: :conflict
+          end
+        end
+
         appointment.save!
         write_audits(appointment, before)
         render json: { appointment: appointment_json(appointment, detail: true) }
@@ -127,15 +139,24 @@ module Api
 
       private
 
-      def visible_appointments
-        scope = current_studio.appointments
-        scope = scope.where(artist_id: current_user.id) if current_user.artist?
-        scope
+      # Só confere choque quando a sessão passa a ocupar a agenda num horário
+      # novo: mudou o horário ou voltou de cancelada/faltou para confirmada.
+      def needs_overlap_check?(appointment, before)
+        occupying = %w[pending confirmed]
+        return false unless occupying.include?(appointment.status)
+
+        appointment.starts_at != before[:starts_at] || !occupying.include?(before[:status])
       end
 
       def filtered_appointments
         scope = visible_appointments
-        scope = scope.where(status: params[:status]) if STATUSES.include?(params[:status])
+        if STATUSES.include?(params[:status])
+          scope = scope.where(status: params[:status])
+        elsif period == "upcoming"
+          # Em "Próximos", sessão cancelada ou falta não ocupa a agenda. Para
+          # ver essas, o filtro de status continua mostrando.
+          scope = scope.occupying
+        end
         scope = scope.where(artist_id: params[:artist_id]) if current_user.manager? && params[:artist_id].present?
         scope = case period
         when "past" then scope.where(starts_at: ...Time.current)
@@ -248,33 +269,7 @@ module Api
       end
 
       def appointment_json(appointment, detail: false)
-        paid = appointment.payments.loaded? ? appointment.payments.sum(&:amount_cents) : appointment.payments.sum(:amount_cents)
-        json = appointment.as_json(only: %i[id starts_at ends_at status source customer_name customer_email customer_phone notes cancel_token price_cents price_confirmed]).merge(
-          artist: { id: appointment.artist_id, name: appointment.artist.name },
-          service: { id: appointment.service_id, name: appointment.service.name, duration_minutes: appointment.service.duration_minutes, price_from_cents: appointment.service.price_from_cents },
-          paid_cents: paid
-        )
-        return json unless detail
-
-        json.merge(
-          payments: appointment.payments.sort_by(&:paid_at).map { |payment| payment_json(payment) },
-          audits: AuditEvent.where(subject_type: "Appointment", subject_id: appointment.id).order(created_at: :desc).limit(20).map { |event| audit_json(event) }
-        )
-      end
-
-      def payment_json(payment)
-        {
-          id: payment.id,
-          amount_cents: payment.amount_cents,
-          method: payment.method,
-          note: payment.note,
-          paid_at: payment.paid_at,
-          recorded_by: payment.user&.name
-        }
-      end
-
-      def audit_json(event)
-        { id: event.id, summary: event.summary, created_at: event.created_at, actor: event.user&.name }
+        AppointmentSerializer.call(appointment, detail: detail)
       end
     end
   end

@@ -27,6 +27,7 @@ module Api
         appointment = note.appointment
         {
           id: note.id,
+          kind: note.kind,
           read: note.read_at.present?,
           created_at: note.created_at,
           customer_name: appointment.customer_name,

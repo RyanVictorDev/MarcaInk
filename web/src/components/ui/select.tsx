@@ -94,6 +94,7 @@ export function Select({ id, value, options, onChange, invalid, placeholder = "S
         ref={buttonRef}
         id={id}
         type="button"
+        role="combobox"
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={listId}

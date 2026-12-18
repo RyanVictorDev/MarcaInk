@@ -16,6 +16,7 @@ type Alert = {
   service_name: string;
   artist_name: string;
   for_you: boolean;
+  kind?: "booking" | "cancellation";
   starts_at: string;
 };
 
@@ -67,7 +68,8 @@ export function BookingAlertsProvider({ children }: { children: ReactNode }) {
           const latest = fresh[0];
           const when = formatDateTime(latest.starts_at);
           const detail = latest.for_you ? `${latest.service_name} · ${when}` : `${latest.service_name} com ${latest.artist_name} · ${when}`;
-          toast.success(`${latest.customer_name} marcou um horário`, fresh.length > 1 ? `${detail} · +${fresh.length - 1}` : detail);
+          const headline = latest.kind === "cancellation" ? `${latest.customer_name} cancelou um horário` : `${latest.customer_name} marcou um horário`;
+          toast.success(headline, fresh.length > 1 ? `${detail} · +${fresh.length - 1}` : detail);
           window.dispatchEvent(new Event("marcaink:bookings-changed"));
         }
         seenId.current = Math.max(seenId.current, newest);
@@ -184,7 +186,7 @@ export function BookingAlertsProvider({ children }: { children: ReactNode }) {
                 >
                   <span className={cn("mt-1.5 h-2 w-2 shrink-0 rounded-full", item.read ? "bg-transparent" : "bg-accent-fill")} />
                   <span className="min-w-0">
-                    <span className="block truncate text-sm font-medium text-foreground">{item.customer_name} marcou</span>
+                    <span className="block truncate text-sm font-medium text-foreground">{item.customer_name} {item.kind === "cancellation" ? "cancelou" : "marcou"}</span>
                     <span className="block truncate text-xs text-muted">
                       {item.service_name}
                       {item.for_you ? "" : ` · ${item.artist_name}`}

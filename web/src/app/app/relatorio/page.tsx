@@ -150,7 +150,7 @@ export default function ReportPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-semibold">Relatório</h1>
+          <h1 className="text-3xl font-semibold">Caixa</h1>
           <p className="text-muted">{ranged ? "O que entrou no caixa nesse período" : "O que entrou no caixa nesse dia"}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -181,17 +181,21 @@ export default function ReportPage() {
               </button>
             ))}
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-sm text-muted">De</span>
-            <DatePicker id="report-from" value={from} onChange={(value) => value && applyRange(value, to)} />
-            <span className="text-sm text-muted">Até</span>
-            <DatePicker id="report-to" value={to} min={from} onChange={(value) => value && applyRange(from, value)} />
+          <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:items-center">
+            <label className="flex flex-col gap-1 text-xs text-muted sm:flex-row sm:items-center sm:gap-2 sm:text-sm">
+              De
+              <DatePicker id="report-from" value={from} onChange={(value) => value && applyRange(value, to)} />
+            </label>
+            <label className="flex flex-col gap-1 text-xs text-muted sm:flex-row sm:items-center sm:gap-2 sm:text-sm">
+              Até
+              <DatePicker id="report-to" value={to} min={from} onChange={(value) => value && applyRange(from, value)} />
+            </label>
           </div>
         </div>
       </div>
 
       {!report ? (
-        <LoadingBlock label="Carregando relatório">
+        <LoadingBlock label="Carregando caixa">
           <Card>
             <Skeleton className="h-4 w-16" />
             <Skeleton className="mt-3 h-10 w-40" />
@@ -216,7 +220,7 @@ export default function ReportPage() {
               {report.total_cents > 0 ? (
                 <MethodSplit byMethod={report.by_method} totalCents={report.total_cents} active={selected} onToggle={toggleMethod} />
               ) : (
-                <p className="text-sm text-muted">{ranged ? "Nada entrou nesse período." : "Nada entrou nesse dia."}</p>
+                <p className="text-sm text-muted">As entradas lançadas nas sessões da agenda aparecem aqui, separadas por Pix, dinheiro e cartão.</p>
               )}
             </div>
           </Card>
