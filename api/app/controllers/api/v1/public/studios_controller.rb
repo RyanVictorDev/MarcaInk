@@ -2,6 +2,15 @@ module Api
   module V1
     module Public
       class StudiosController < ApplicationController
+        include Throttled
+
+        MAX_SLOT_DAYS = 31
+        MAX_DAYS_AHEAD = 180
+
+        throttle to: 60, within: 1.minute, only: :slots, name: "slots"
+        throttle to: 10, within: 10.minutes, only: :book, name: "book"
+        throttle to: 10, within: 10.minutes, only: %i[cancel cancellation], name: "cancel"
+
         def show
           studio = Studio.find_by!(slug: params[:slug])
           render json: {
@@ -11,7 +20,8 @@ module Api
               address: studio.address,
               phone: studio.phone,
               instagram: studio.instagram,
-              cancellation_policy: studio.cancellation_policy
+              cancellation_policy: studio.cancellation_policy,
+              booking_enabled: studio.subscription_active?
             },
             services: studio.services.active.order(:name).map { |s| service_json(s) },
             artists: studio.artists.order(:name).map { |a| { id: a.id, name: a.name, color: a.color } }
@@ -22,8 +32,10 @@ module Api
           studio = Studio.find_by!(slug: params[:slug])
           artist = studio.artists.find(params[:artist_id])
           service = studio.services.active.find(params[:service_id])
-          from = params[:from] ? Date.parse(params[:from]) : Date.current
-          to = params[:to] ? Date.parse(params[:to]) : from + 13.days
+          return render json: { slots: [] } unless studio.subscription_active?
+
+          from, to = slot_range(studio)
+          return render json: { error: "Datas inválidas." }, status: :unprocessable_entity unless from
 
           slots = AvailabilityService.new(studio: studio, artist: artist, service: service, from_date: from, to_date: to).slots
           render json: { slots: slots }
@@ -37,7 +49,8 @@ module Api
 
           artist = studio.artists.find(booking_params[:artist_id])
           service = studio.services.active.find(booking_params[:service_id])
-          starts_at = Time.zone.parse(booking_params[:starts_at])
+          starts_at = parse_time(booking_params[:starts_at])
+          return render json: { error: "Escolha um horário." }, status: :unprocessable_entity unless starts_at
 
           appointment = BookingService.create_public!(
             studio: studio,
@@ -46,6 +59,8 @@ module Api
             starts_at: starts_at,
             attrs: booking_params.except(:artist_id, :service_id, :starts_at)
           )
+
+          BookingMailer.confirmation(appointment).deliver_later if MailSettings.configured?
 
           render json: {
             appointment: {
@@ -60,19 +75,78 @@ module Api
           render json: { error: e.message }, status: :conflict
         end
 
+        # Página de cancelamento: mostra o que vai ser cancelado antes de confirmar.
+        def cancellation
+          appointment = Appointment.includes(:studio, :service, :artist).find_by!(cancel_token: params[:token])
+          studio = appointment.studio
+          render json: {
+            appointment: {
+              starts_at: appointment.starts_at,
+              ends_at: appointment.ends_at,
+              status: appointment.status,
+              customer_name: appointment.customer_name,
+              service: appointment.service.name,
+              artist: appointment.artist.name,
+              studio_name: studio.name,
+              studio_slug: studio.slug,
+              cancellation_hours: studio.cancellation_hours,
+              cancellable: cancellable?(appointment)
+            }
+          }
+        end
+
         def cancel
-          appointment = Appointment.find_by!(cancel_token: params[:token])
+          appointment = Appointment.includes(:studio).find_by!(cancel_token: params[:token])
+          studio = appointment.studio
           if appointment.status == "cancelled"
             return render json: { message: "Agendamento já estava cancelado." }
           end
-          if appointment.starts_at < appointment.studio.cancellation_hours.hours.from_now
-            return render json: { error: "Prazo de cancelamento expirado." }, status: :unprocessable_entity
+          unless %w[pending confirmed].include?(appointment.status)
+            return render json: { error: "Essa sessão não pode mais ser cancelada pelo link." }, status: :unprocessable_entity
           end
-          appointment.update!(status: "cancelled")
+          unless cancellable?(appointment)
+            return render json: { error: "Prazo de cancelamento expirado. Fale direto com o estúdio." }, status: :unprocessable_entity
+          end
+
+          appointment.with_lock do
+            appointment.update!(status: "cancelled")
+            AuditLogger.record!(
+              studio: studio,
+              action: "appointment.status",
+              subject: appointment,
+              summary: "#{appointment.customer_name} cancelou pelo link a sessão de #{AuditLogger.when(appointment.starts_at, studio)}"
+            )
+          end
+          BookingNotifier.call(appointment, kind: "cancellation")
           render json: { message: "Agendamento cancelado." }
         end
 
         private
+
+        def cancellable?(appointment)
+          %w[pending confirmed].include?(appointment.status) &&
+            appointment.starts_at >= appointment.studio.cancellation_hours.hours.from_now
+        end
+
+        def slot_range(studio)
+          zone = ActiveSupport::TimeZone[studio.timezone] || Time.zone
+          today = zone.today
+          from = params[:from].present? ? Date.iso8601(params[:from].to_s) : today
+          to = params[:to].present? ? Date.iso8601(params[:to].to_s) : from + 13.days
+          from = today if from < today
+          return [ nil, nil ] if to < from || from > today + MAX_DAYS_AHEAD
+
+          to = [ to, from + (MAX_SLOT_DAYS - 1).days, today + MAX_DAYS_AHEAD ].min
+          [ from, to ]
+        rescue ArgumentError, Date::Error
+          [ nil, nil ]
+        end
+
+        def parse_time(raw)
+          Time.iso8601(raw.to_s).in_time_zone
+        rescue ArgumentError, TypeError
+          nil
+        end
 
         def booking_params
           params.require(:booking).permit(:artist_id, :service_id, :starts_at, :customer_name, :customer_email, :customer_phone, :notes)

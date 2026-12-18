@@ -1,7 +1,7 @@
 "use client";
 
 import { AlertCircle, Check, X } from "lucide-react";
-import { createContext, ReactNode, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 
 type Tone = "success" | "error";
@@ -30,7 +30,6 @@ export function useToast() {
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
   const nextId = useRef(1);
-  const pushRef = useRef<(tone: Tone, title: string, description?: string) => void>(() => {});
 
   const dismiss = useCallback((id: number) => {
     setToasts((current) => current.filter((toast) => toast.id !== id));
@@ -42,12 +41,13 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     setToasts((current) => [...current.slice(-3), { id, tone, title, description }]);
   }, []);
 
-  pushRef.current = push;
-
-  const api = useRef<ToastApi>({
-    success: (title, description) => pushRef.current("success", title, description),
-    error: (title, description) => pushRef.current("error", title, description),
-  }).current;
+  const api = useMemo<ToastApi>(
+    () => ({
+      success: (title, description) => push("success", title, description),
+      error: (title, description) => push("error", title, description),
+    }),
+    [push]
+  );
 
   return (
     <ToastContext.Provider value={api}>
@@ -81,6 +81,8 @@ function ToastCard({ toast, onClose }: { toast: Toast; onClose: () => void }) {
   useEffect(() => {
     arm(LIFE_MS);
     return clearTimer;
+    // Só arma o timer quando o toast aparece; pausa e retomada ficam no hover.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (

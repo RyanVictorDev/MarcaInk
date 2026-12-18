@@ -1,6 +1,11 @@
 module Api
   module V1
     class PasswordsController < ApplicationController
+      include Throttled
+
+      throttle to: 5, within: 15.minutes, only: :forgot, name: "forgot"
+      throttle to: 10, within: 15.minutes, only: %i[show update], name: "reset"
+
       def forgot
         email = params[:email].to_s.downcase.strip
         links = active_accounts(email).map { |user| reset_link(user) }
@@ -76,15 +81,18 @@ module Api
       end
 
       def web_origin
-        ENV.fetch("WEB_ORIGIN", "http://127.0.0.1:3042").to_s.chomp("/")
+        MailSettings.web_origin
       end
 
       def smtp_configured?
-        ENV["SMTP_ADDRESS"].present?
+        MailSettings.configured?
       end
 
+      # Mostrar o link na resposta deixa qualquer pessoa trocar a senha de quem
+      # ela souber o e-mail. Por isso só vale fora de produção, sem SMTP e com
+      # a variável ligada de propósito.
       def preview_allowed?
-        !smtp_configured? && ENV["ALLOW_PASSWORD_RESET_PREVIEW"] == "1"
+        !Rails.env.production? && !smtp_configured? && ENV["ALLOW_PASSWORD_RESET_PREVIEW"] == "1"
       end
     end
   end

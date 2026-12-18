@@ -10,9 +10,9 @@ import Link from "next/link";
 import { Logo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Skeleton } from "@/components/ui/skeleton";
-import { PublicStudioResponse, publicApi, Slot } from "@/lib/api";
+import { BookedAppointment, PublicStudioResponse, publicApi, Slot } from "@/lib/api";
 import { displayPhone, formatBrazilPhone, normalizePhone, validateBrazilPhone, validateEmail, validateNotes, validatePersonName } from "@/lib/validators";
-import { cn, formatMoney } from "@/lib/utils";
+import { cn, formatDateTime, formatMoney } from "@/lib/utils";
 
 const steps = ["Serviço", "Artista", "Horário", "Seus dados"] as const;
 
@@ -45,7 +45,7 @@ export default function PublicBookingPage() {
   const [slotsLoading, setSlotsLoading] = useState(false);
   const [startsAt, setStartsAt] = useState<string | null>(null);
   const [error, setError] = useState("");
-  const [done, setDone] = useState(false);
+  const [booked, setBooked] = useState<BookedAppointment | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [consent, setConsent] = useState(false);
   const [customer, setCustomer] = useState<Customer>(emptyCustomer);
@@ -64,7 +64,8 @@ export default function PublicBookingPage() {
     setSlotsLoading(true);
     setSlots([]);
     setStartsAt(null);
-    const from = new Date().toISOString().slice(0, 10);
+    const now = new Date();
+    const from = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
     publicApi
       .slots(slug, { artist_id: String(artistId), service_id: String(serviceId), from })
       .then((r) => {
@@ -111,7 +112,7 @@ export default function PublicBookingPage() {
     setError("");
     setSubmitting(true);
     try {
-      await publicApi.book(slug, {
+      const result = await publicApi.book(slug, {
         service_id: serviceId,
         artist_id: artistId,
         starts_at: startsAt,
@@ -120,7 +121,7 @@ export default function PublicBookingPage() {
         customer_phone: normalizePhone(customer.phone),
         notes: customer.notes.trim(),
       });
-      setDone(true);
+      setBooked(result.appointment);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Não foi possível agendar");
     } finally {
@@ -153,7 +154,22 @@ export default function PublicBookingPage() {
     );
   }
 
-  if (done) {
+  if (!data.studio.booking_enabled) {
+    return (
+      <div className="mx-auto min-h-screen max-w-2xl px-4 pb-16 pt-8">
+        <BookingTop />
+        <div className="stencil-in mt-8">
+          <h1 className="text-3xl font-semibold">{data.studio.name}</h1>
+          <p className="mt-4 text-muted">
+            O agendamento online deste estúdio está pausado no momento.
+            {data.studio.phone ? ` Fale direto com o estúdio pelo ${displayPhone(data.studio.phone)}.` : " Fale direto com o estúdio."}
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (booked) {
     return (
       <div className="stencil-in mx-auto flex min-h-screen max-w-lg flex-col items-center justify-center px-6 text-center">
         <svg viewBox="0 0 72 72" className="h-16 w-16" aria-hidden>
@@ -161,7 +177,16 @@ export default function PublicBookingPage() {
           <path className="ink-check" d="M22 38 l10 10 18-22" />
         </svg>
         <h1 className="mt-4 text-2xl font-semibold">Agendamento confirmado</h1>
-        <p className="mt-2 text-muted">O estúdio já recebeu seu horário. Guarde o e-mail de confirmação.</p>
+        <p className="mt-2 text-muted">
+          {formatDateTime(booked.starts_at)} no {booked.studio_name}. O estúdio já recebeu seu horário.
+        </p>
+        <p className="mt-3 text-sm text-muted">
+          Se precisar desmarcar, guarde este link:{" "}
+          <Link href={`/cancelar/${booked.cancel_token}`} className="text-accent hover:underline">
+            cancelar agendamento
+          </Link>
+          . Ele também vai no e-mail de confirmação, quando o estúdio tiver e-mail configurado.
+        </p>
         <div className="mt-6 flex gap-4 text-sm">
           <a href={`/s/${slug}`} className="text-accent hover:underline">
             Fazer outro agendamento

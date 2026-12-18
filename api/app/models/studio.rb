@@ -14,6 +14,10 @@ class Studio < ApplicationRecord
     format: { with: /\A[a-z0-9]+(?:-[a-z0-9]+)*\z/, message: "só pode ter letras minúsculas, números e hífen" },
     length: { in: 3..40 }
   validates :cancellation_policy, length: { maximum: 800 }, allow_blank: true
+  validates :cancellation_hours, numericality: { only_integer: true, greater_than_or_equal_to: 0, less_than_or_equal_to: 720 }
+  validates :buffer_minutes, numericality: { only_integer: true, greater_than_or_equal_to: 0, less_than_or_equal_to: 240 }
+  validates :min_booking_hours, numericality: { only_integer: true, greater_than_or_equal_to: 0, less_than_or_equal_to: 720 }
+  validate { errors.add(:timezone, "não é um fuso válido") unless ActiveSupport::TimeZone[timezone.to_s] }
   validate :studio_details
 
   before_validation :normalize_slug

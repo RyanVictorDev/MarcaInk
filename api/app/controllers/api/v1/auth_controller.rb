@@ -1,6 +1,12 @@
 module Api
   module V1
     class AuthController < ApplicationController
+      include Throttled
+
+      throttle to: 5, within: 1.hour, only: :register, name: "register"
+      throttle to: 10, within: 5.minutes, only: :login, name: "login"
+      throttle to: 10, within: 5.minutes, only: :choose_studio, name: "choose_studio"
+
       def register
         user = nil
         ActiveRecord::Base.transaction do
@@ -84,7 +90,7 @@ module Api
 
       def auth_payload(user)
         {
-          token: JsonWebToken.encode(user.id),
+          token: JsonWebToken.encode(user),
           user: user_json(user),
           studio: studio_json(user.studio)
         }

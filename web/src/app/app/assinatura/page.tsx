@@ -29,7 +29,7 @@ export default function AssinaturaPage() {
         body: JSON.stringify({ plan }),
       });
       if (res.mode === "abacate" && res.checkout_url) {
-        window.location.href = res.checkout_url;
+        window.location.assign(res.checkout_url);
         return;
       }
       const me = await api<{ studio: Studio }>("/api/v1/studio", { token });

@@ -1,0 +1,111 @@
+"use client";
+
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { useEffect, useState } from "react";
+import { Logo } from "@/components/logo";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { CancellationInfo, publicApi } from "@/lib/api";
+import { formatDateTime } from "@/lib/utils";
+
+type State = "loading" | "ready" | "cancelled" | "missing";
+
+export default function CancelBookingPage() {
+  const { token } = useParams<{ token: string }>();
+  const [info, setInfo] = useState<CancellationInfo | null>(null);
+  const [state, setState] = useState<State>("loading");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    publicApi
+      .cancellation(token)
+      .then(({ appointment }) => {
+        setInfo(appointment);
+        setState(appointment.status === "cancelled" ? "cancelled" : "ready");
+      })
+      .catch(() => setState("missing"));
+  }, [token]);
+
+  async function cancel() {
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      await publicApi.cancel(token);
+      setState("cancelled");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Não foi possível cancelar agora.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="mx-auto min-h-screen max-w-lg px-4 pb-16 pt-8">
+      <div className="flex items-center justify-between gap-4">
+        <Logo />
+        <ThemeToggle />
+      </div>
+
+      <div className="stencil-in mt-10">
+        {state === "loading" && (
+          <div className="space-y-3" aria-busy="true">
+            <span className="sr-only">Carregando agendamento</span>
+            <Skeleton className="h-8 w-56" />
+            <Skeleton className="h-28 w-full" />
+          </div>
+        )}
+
+        {state === "missing" && (
+          <>
+            <h1 className="text-2xl font-semibold">Link não encontrado</h1>
+            <p className="mt-2 text-muted">Confira se copiou o link inteiro ou fale direto com o estúdio.</p>
+          </>
+        )}
+
+        {info && state === "cancelled" && (
+          <>
+            <h1 className="text-2xl font-semibold">Agendamento cancelado</h1>
+            <p className="mt-2 text-muted">
+              Sua sessão de {formatDateTime(info.starts_at)} no {info.studio_name} foi cancelada e o estúdio já foi avisado.
+            </p>
+            <Link href={`/s/${info.studio_slug}`} className="mt-6 inline-block text-sm text-accent hover:underline">
+              Marcar outro horário
+            </Link>
+          </>
+        )}
+
+        {info && state === "ready" && (
+          <>
+            <h1 className="text-2xl font-semibold">Cancelar agendamento</h1>
+            <Card className="mt-6 space-y-1 text-sm">
+              <p className="font-medium text-foreground">{info.service}</p>
+              <p className="text-muted">
+                {formatDateTime(info.starts_at)} · com {info.artist}
+              </p>
+              <p className="text-muted">{info.studio_name}</p>
+            </Card>
+
+            {info.cancellable ? (
+              <>
+                <p className="mt-4 text-sm text-muted">Depois de cancelar, o horário fica livre para outra pessoa.</p>
+                {error && <p className="mt-3 text-sm text-danger">{error}</p>}
+                <Button className="mt-6 w-full" onClick={cancel} disabled={busy}>
+                  {busy ? "Cancelando..." : "Cancelar minha sessão"}
+                </Button>
+              </>
+            ) : (
+              <p className="mt-4 text-sm text-muted">
+                O cancelamento pelo link vale até {info.cancellation_hours}h antes da sessão. Agora, fale direto com o estúdio.
+              </p>
+            )}
+          </>
+        )}
+      </div>
+    </div>
+  );
+}

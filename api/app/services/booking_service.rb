@@ -20,9 +20,12 @@ class BookingService
 
         raise SlotUnavailable, "Horário não está mais disponível." if conflict || block
 
+        # O dia tem que ser o do fuso do estúdio. Em UTC, uma sessão às 21h de
+        # São Paulo já cai no dia seguinte e o slot não seria encontrado.
+        local_day = starts_at.in_time_zone(ActiveSupport::TimeZone[studio.timezone] || Time.zone).to_date
         available = AvailabilityService.new(
           studio: studio, artist: artist, service: service,
-          from_date: starts_at.to_date, to_date: starts_at.to_date
+          from_date: local_day, to_date: local_day
         ).slots.any? { |s| Time.zone.parse(s[:starts_at]).to_i == starts_at.to_i }
 
         raise SlotUnavailable, "Horário não está mais disponível." unless available

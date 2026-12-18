@@ -1,0 +1,13 @@
+Oi, <%= @appointment.customer_name %>!
+
+Seu horário no <%= @studio.name %> está confirmado.
+
+<%= @appointment.service.name %> com <%= @appointment.artist.name %>
+<%= @when %>
+<% if @studio.address.present? %><%= @studio.address %>
+<% end %>
+<% if @studio.cancellation_policy.present? %>
+<%= @studio.cancellation_policy %>
+<% end %>
+Precisa cancelar? Use este link até <%= @studio.cancellation_hours %>h antes da sessão:
+<%= @cancel_url %>

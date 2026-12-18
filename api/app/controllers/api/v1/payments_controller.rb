@@ -1,6 +1,8 @@
 module Api
   module V1
     class PaymentsController < ApplicationController
+      include VisibleAppointments
+
       before_action :authenticate!
 
       def create
@@ -79,12 +81,6 @@ module Api
 
       private
 
-      def visible_appointments
-        scope = current_studio.appointments
-        scope = scope.where(artist_id: current_user.id) if current_user.artist?
-        scope
-      end
-
       def positive_cents(raw)
         value = cents(raw)
         return value if value.positive?
@@ -137,18 +133,7 @@ module Api
       end
 
       def detail_json(appointment)
-        paid = appointment.payments.sum(&:amount_cents)
-        appointment.as_json(only: %i[id starts_at ends_at status source customer_name customer_email customer_phone notes cancel_token price_cents price_confirmed]).merge(
-          artist: { id: appointment.artist_id, name: appointment.artist.name },
-          service: { id: appointment.service_id, name: appointment.service.name, duration_minutes: appointment.service.duration_minutes, price_from_cents: appointment.service.price_from_cents },
-          paid_cents: paid,
-          payments: appointment.payments.sort_by(&:paid_at).map { |item|
-            { id: item.id, amount_cents: item.amount_cents, method: item.method, note: item.note, paid_at: item.paid_at, recorded_by: item.user&.name }
-          },
-          audits: AuditEvent.where(subject_type: "Appointment", subject_id: appointment.id).order(created_at: :desc).limit(20).map { |event|
-            { id: event.id, summary: event.summary, created_at: event.created_at, actor: event.user&.name }
-          }
-        )
+        AppointmentSerializer.call(appointment, detail: true)
       end
     end
   end

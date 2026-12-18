@@ -35,6 +35,7 @@ Rails.application.routes.draw do
         get "studios/:slug", to: "studios#show"
         get "studios/:slug/slots", to: "studios#slots"
         post "studios/:slug/book", to: "studios#book"
+        get "bookings/cancel/:token", to: "studios#cancellation"
         post "bookings/cancel/:token", to: "studios#cancel"
       end
     end
