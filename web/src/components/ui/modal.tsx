@@ -56,7 +56,7 @@ export function Modal({ open, title, onClose, children }: ModalProps) {
           <button
             type="button"
             aria-label="Fechar"
-            className="rounded-lg px-2 py-1 text-muted transition hover:bg-hover hover:text-foreground"
+            className="-mr-2 -mt-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-2xl leading-none text-muted transition hover:bg-hover hover:text-foreground active:scale-95"
             onClick={onClose}
           >
             ×

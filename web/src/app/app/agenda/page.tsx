@@ -1,6 +1,6 @@
 "use client";
 
-import { ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { CSSProperties, ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { EncaixeForm } from "@/components/encaixe-form";
 import { SessionDetail } from "@/components/session-detail";
 import { Button } from "@/components/ui/button";
@@ -75,6 +75,10 @@ export default function AgendaPage() {
   const toast = useToast();
   const { role } = useStaff();
   const [items, setItems] = useState<Appointment[]>([]);
+  // Sessões que chegaram sozinhas (cliente marcou pelo link) ganham destaque
+  // por alguns segundos, para ninguém deixar passar.
+  const [freshIds, setFreshIds] = useState<number[]>([]);
+  const knownIds = useRef<Set<number>>(new Set());
   const [artists, setArtists] = useState<ArtistOption[]>([]);
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
@@ -108,7 +112,7 @@ export default function AgendaPage() {
     if (!token) return;
     let ignore = false;
 
-    const load = () => {
+    const load = (fromLink = false) => {
       const params = new URLSearchParams({ page: String(page), period });
       if (status) params.set("status", status);
       if (artistId) params.set("artist_id", artistId);
@@ -118,6 +122,14 @@ export default function AgendaPage() {
       api<Page>(`/api/v1/appointments?${params}`, { token })
         .then((data) => {
           if (ignore) return;
+          if (fromLink) {
+            const arrived = data.appointments.filter((item) => !knownIds.current.has(item.id)).map((item) => item.id);
+            if (arrived.length) {
+              setFreshIds(arrived);
+              window.setTimeout(() => setFreshIds([]), 6000);
+            }
+          }
+          data.appointments.forEach((item) => knownIds.current.add(item.id));
           setItems(data.appointments);
           setTotal(data.total);
           setTotalPages(data.total_pages);
@@ -133,11 +145,12 @@ export default function AgendaPage() {
         });
     };
 
+    const onLink = () => load(true);
     load();
-    window.addEventListener("marcaink:bookings-changed", load);
+    window.addEventListener("marcaink:bookings-changed", onLink);
     return () => {
       ignore = true;
-      window.removeEventListener("marcaink:bookings-changed", load);
+      window.removeEventListener("marcaink:bookings-changed", onLink);
     };
   }, [page, period, status, artistId, q, onDate, reloadKey, toast]);
 
@@ -276,15 +289,24 @@ export default function AgendaPage() {
             {narrowed ? "Nenhuma sessão com esses filtros." : onDate ? "Nenhuma sessão nessa data." : period === "upcoming" ? "Nada pela frente." : period === "past" ? "Nenhuma sessão passada." : "Sem agendamentos ainda."}
           </p>
         )}
-        {items.map((appointment) => (
+        {items.map((appointment, index) => (
           <button
             key={appointment.id}
             type="button"
             onClick={() => setSelected(appointment)}
-            className="flex w-full min-w-0 max-w-full items-center justify-between gap-3 rounded-xl border border-card-border bg-surface-muted p-3 text-left transition hover:border-accent/50 md:p-4"
+            style={{ "--i": index } as CSSProperties}
+            className={cn(
+              "seq-in flex w-full min-w-0 max-w-full items-center justify-between gap-3 rounded-xl border border-card-border bg-surface-muted p-3 text-left transition hover:border-accent/50 active:scale-[0.99] md:p-4",
+              freshIds.includes(appointment.id) && "fresh-glow"
+            )}
           >
             <span className="min-w-0">
-              <span className="block truncate font-medium text-foreground">{appointment.customer_name}</span>
+              <span className="flex items-center gap-2">
+                <span className="truncate font-medium text-foreground">{appointment.customer_name}</span>
+                {freshIds.includes(appointment.id) && (
+                  <span className="shrink-0 rounded-full bg-accent-fill px-2 py-0.5 text-[10px] font-semibold uppercase text-on-accent">Nova</span>
+                )}
+              </span>
               <span className="block truncate text-sm text-muted">
                 {appointment.service.name}
                 {role === "artist" ? "" : ` · ${appointment.artist.name}`}

@@ -82,8 +82,17 @@ export default function AssinaturaPage() {
           {PLANS.map((plan) => {
             const current = plan.id === studio.plan && studio.subscription_status === "active";
             return (
-              <Card key={plan.id} className={cn("flex flex-col", plan.id === studio.plan && "border-accent/50")}>
-                <p className="text-sm text-muted">{plan.name}</p>
+              <Card key={plan.id} className={cn("flex flex-col", plan.highlight && "border-accent/50 shadow-[0_0_40px_-16px_var(--accent)]")}>
+                <p className="flex items-center justify-between text-sm text-muted">
+                  {plan.name}
+                  {plan.id === studio.plan ? (
+                    <span className="rounded-full border border-card-border px-2 py-0.5 text-[11px]">Atual</span>
+                  ) : (
+                    plan.highlight && (
+                      <span className="rounded-full bg-accent-fill px-2 py-0.5 text-[11px] font-semibold text-on-accent">Mais escolhido</span>
+                    )
+                  )}
+                </p>
                 <p className="mt-1 text-2xl font-semibold">
                   {plan.price}
                   <span className="text-sm font-normal text-muted">/mês</span>

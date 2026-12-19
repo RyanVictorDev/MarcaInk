@@ -290,6 +290,45 @@ body::after {
   }
 }
 
+/* Entrada em sequência: cada item chega um pouco depois do anterior. */
+.seq-in {
+  animation: glass-rise 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(min(var(--i, 0), 12) * 30ms);
+}
+
+/* Cegueira à mudança: o que mudou sozinho na tela pisca uma vez. */
+@keyframes fresh-glow {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 70%, transparent);
+    border-color: var(--accent);
+  }
+  70% {
+    box-shadow: 0 0 0 8px transparent;
+    border-color: var(--accent);
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+.fresh-glow {
+  animation: fresh-glow 1.6s ease-out 2;
+}
+
+/* Rolagem com encaixe na faixa de dias. */
+.snap-row {
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.snap-row::-webkit-scrollbar {
+  display: none;
+}
+
+.snap-row > * {
+  scroll-snap-align: start;
+}
+
 .toast-in {
   animation: toast-in 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
@@ -526,6 +565,8 @@ body::after {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .seq-in,
+  .fresh-glow,
   .stencil-in,
   .toast-in,
   .toast-life,

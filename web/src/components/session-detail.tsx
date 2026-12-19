@@ -461,7 +461,11 @@ export function SessionDetail({ id, role, onChanged }: { id: number; role: strin
                     </span>
                     <span className="flex shrink-0 items-center gap-3">
                       <span className="text-sm font-medium">{formatBrl(payment.amount_cents)}</span>
-                      <button type="button" className="text-xs text-muted hover:text-foreground" onClick={() => beginEdit(payment)}>
+                      <button
+                        type="button"
+                        className="-my-2 rounded-lg px-2 py-2 text-xs text-muted transition hover:bg-hover hover:text-foreground"
+                        onClick={() => beginEdit(payment)}
+                      >
                         Corrigir
                       </button>
                     </span>
