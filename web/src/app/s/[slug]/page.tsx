@@ -10,7 +10,7 @@ import Link from "next/link";
 import { Logo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Skeleton } from "@/components/ui/skeleton";
-import { BookedAppointment, PublicStudioResponse, publicApi, Slot } from "@/lib/api";
+import { ApiError, BookedAppointment, PublicStudioResponse, publicApi, Slot } from "@/lib/api";
 import { displayPhone, formatBrazilPhone, normalizePhone, validateBrazilPhone, validateEmail, validateNotes, validatePersonName } from "@/lib/validators";
 import { cn, formatDateTime, formatMoney } from "@/lib/utils";
 
@@ -45,6 +45,8 @@ export default function PublicBookingPage() {
   const [slotsLoading, setSlotsLoading] = useState(false);
   const [startsAt, setStartsAt] = useState<string | null>(null);
   const [error, setError] = useState("");
+  const [slotsVersion, setSlotsVersion] = useState(0);
+  const [slotNotice, setSlotNotice] = useState("");
   const [booked, setBooked] = useState<BookedAppointment | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [consent, setConsent] = useState(false);
@@ -57,6 +59,28 @@ export default function PublicBookingPage() {
   }, [slug]);
 
   const service = useMemo(() => data?.services.find((s) => s.id === serviceId), [data, serviceId]);
+  const [pickedDay, setPickedDay] = useState("");
+
+  // Separa os horários por dia: o cliente escolhe o dia e depois a hora,
+  // em vez de rolar uma lista com duas semanas inteiras.
+  const slotDays = useMemo(() => {
+    const groups = new Map<string, { key: string; weekday: string; date: string; slots: Slot[] }>();
+    for (const slot of slots) {
+      const at = new Date(slot.starts_at);
+      const key = at.toLocaleDateString("en-CA");
+      if (!groups.has(key)) {
+        groups.set(key, {
+          key,
+          weekday: at.toLocaleDateString("pt-BR", { weekday: "short" }).replace(".", ""),
+          date: at.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }),
+          slots: [],
+        });
+      }
+      groups.get(key)!.slots.push(slot);
+    }
+    return [...groups.values()];
+  }, [slots]);
+  const activeDay = slotDays.find((day) => day.key === pickedDay) ?? slotDays[0];
 
   useEffect(() => {
     if (!serviceId || !artistId) return;
@@ -80,7 +104,7 @@ export default function PublicBookingPage() {
     return () => {
       cancelled = true;
     };
-  }, [slug, serviceId, artistId]);
+  }, [slug, serviceId, artistId, slotsVersion]);
 
   function errorsFor(values: Customer, accepted: boolean) {
     return {
@@ -123,7 +147,15 @@ export default function PublicBookingPage() {
       });
       setBooked(result.appointment);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Não foi possível agendar");
+      if (e instanceof ApiError && e.status === 409) {
+        // Outra pessoa pegou o horário segundos antes. Volta para a escolha
+        // com a lista atualizada e mantém os dados já digitados.
+        setSlotNotice("Alguém acabou de reservar esse horário. Escolha outro; seus dados continuam preenchidos.");
+        setSlotsVersion((value) => value + 1);
+        setStep(2);
+      } else {
+        setError(e instanceof Error ? e.message : "Não foi possível agendar");
+      }
     } finally {
       setSubmitting(false);
     }
@@ -300,25 +332,65 @@ export default function PublicBookingPage() {
             <div className="space-y-3">
               <h2 className="font-medium">Horários disponíveis</h2>
               <p className="text-sm text-muted">{service?.name}</p>
-              <div className="grid max-h-72 grid-cols-2 gap-2 overflow-y-auto sm:grid-cols-3">
-                {slotsLoading &&
-                  Array.from({ length: 6 }, (_, index) => <Skeleton key={index} className="h-9" />)}
-                {!slotsLoading &&
-                  slots.map((slot) => (
-                  <button
-                    key={slot.starts_at}
-                    type="button"
-                    onClick={() => setStartsAt(slot.starts_at)}
-                    className={cn(
-                      "rounded-lg border px-3 py-2 text-sm transition",
-                      startsAt === slot.starts_at ? "border-accent bg-accent/15" : "border-card-border hover:border-accent/40"
-                    )}
-                  >
-                    {slot.label}
-                  </button>
-                ))}
-                {!slotsLoading && slots.length === 0 && <p className="col-span-full text-sm text-muted">Sem horários neste período.</p>}
-              </div>
+              {slotNotice && (
+                <p role="alert" className="rounded-lg border border-accent/40 bg-accent/10 px-3 py-2 text-sm text-foreground">
+                  {slotNotice}
+                </p>
+              )}
+              {slotsLoading && (
+                <div className="grid grid-cols-3 gap-2">
+                  {Array.from({ length: 6 }, (_, index) => (
+                    <Skeleton key={index} className="h-10" />
+                  ))}
+                </div>
+              )}
+              {!slotsLoading && slotDays.length === 0 && (
+                <p className="text-sm text-muted">
+                  Sem horários livres nas próximas duas semanas.
+                  {data?.studio.phone ? ` Fale com o estúdio pelo ${displayPhone(data.studio.phone)}.` : ""}
+                </p>
+              )}
+              {!slotsLoading && activeDay && (
+                <>
+                  <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" role="group" aria-label="Escolha o dia">
+                    {slotDays.map((day) => (
+                      <button
+                        key={day.key}
+                        type="button"
+                        aria-pressed={day.key === activeDay.key}
+                        onClick={() => setPickedDay(day.key)}
+                        className={cn(
+                          "flex shrink-0 flex-col items-center rounded-xl border px-3 py-2 text-sm transition",
+                          day.key === activeDay.key ? "border-accent bg-accent/15 text-foreground" : "border-card-border text-muted hover:border-accent/40"
+                        )}
+                      >
+                        <span className="text-xs capitalize">{day.weekday}</span>
+                        <span className="font-medium tabular-nums">{day.date}</span>
+                      </button>
+                    ))}
+                  </div>
+                  <div className="grid grid-cols-3 gap-2 sm:grid-cols-4" role="group" aria-label={`Horários de ${activeDay.weekday}, ${activeDay.date}`}>
+                    {activeDay.slots.map((slot) => (
+                      <button
+                        key={slot.starts_at}
+                        type="button"
+                        aria-label={slot.label}
+                        aria-pressed={startsAt === slot.starts_at}
+                        onClick={() => {
+                          setStartsAt(slot.starts_at);
+                          setSlotNotice("");
+                        }}
+                        className={cn(
+                          "rounded-lg border px-3 py-2 text-sm tabular-nums transition",
+                          startsAt === slot.starts_at ? "border-accent bg-accent/15" : "border-card-border hover:border-accent/40"
+                        )}
+                      >
+                        {new Date(slot.starts_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
               <div className="flex gap-2">
                 <Button variant="ghost" onClick={() => setStep(1)}>
                   Voltar

@@ -7,7 +7,7 @@ import { createPortal } from "react-dom";
 import { useToast } from "@/components/ui/toast";
 import { api } from "@/lib/api";
 import { getToken } from "@/lib/auth-store";
-import { cn, formatDateTime } from "@/lib/utils";
+import { cn, formatDateTime, formatMoney } from "@/lib/utils";
 
 type Alert = {
   id: number;
@@ -17,6 +17,7 @@ type Alert = {
   artist_name: string;
   for_you: boolean;
   kind?: "booking" | "cancellation";
+  paid_cents?: number;
   starts_at: string;
 };
 
@@ -69,7 +70,9 @@ export function BookingAlertsProvider({ children }: { children: ReactNode }) {
           const when = formatDateTime(latest.starts_at);
           const detail = latest.for_you ? `${latest.service_name} · ${when}` : `${latest.service_name} com ${latest.artist_name} · ${when}`;
           const headline = latest.kind === "cancellation" ? `${latest.customer_name} cancelou um horário` : `${latest.customer_name} marcou um horário`;
-          toast.success(headline, fresh.length > 1 ? `${detail} · +${fresh.length - 1}` : detail);
+          const deposit =
+            latest.kind === "cancellation" && latest.paid_cents ? ` · já tinha pago ${formatMoney(latest.paid_cents)}` : "";
+          toast.success(headline, fresh.length > 1 ? `${detail}${deposit} · +${fresh.length - 1}` : `${detail}${deposit}`);
           window.dispatchEvent(new Event("marcaink:bookings-changed"));
         }
         seenId.current = Math.max(seenId.current, newest);
@@ -192,6 +195,9 @@ export function BookingAlertsProvider({ children }: { children: ReactNode }) {
                       {item.for_you ? "" : ` · ${item.artist_name}`}
                     </span>
                     <span className="block text-xs text-accent">{formatDateTime(item.starts_at)}</span>
+                    {item.kind === "cancellation" && !!item.paid_cents && (
+                      <span className="block text-xs text-muted">Já tinha pago {formatMoney(item.paid_cents)}</span>
+                    )}
                   </span>
                 </button>
               ))}

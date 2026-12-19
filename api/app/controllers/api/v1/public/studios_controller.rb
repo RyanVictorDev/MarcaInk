@@ -90,7 +90,8 @@ module Api
               studio_name: studio.name,
               studio_slug: studio.slug,
               cancellation_hours: studio.cancellation_hours,
-              cancellable: cancellable?(appointment)
+              cancellable: cancellable?(appointment),
+              paid_cents: appointment.payments.sum(:amount_cents)
             }
           }
         end
