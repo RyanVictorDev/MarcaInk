@@ -100,6 +100,8 @@ export type Studio = {
   subscription_status: string;
   plan: string;
   trial_ends_at?: string;
+  pending_plan?: string | null;
+  current_period_end?: string | null;
   subscription_active?: boolean;
   cancellation_policy?: string;
 };
@@ -123,4 +125,14 @@ export type DashboardData = {
   activity: { id: number; summary: string; created_at: string }[];
   public_booking_url: string;
   cancellation_rate: number;
+};
+export type Billing = {
+  plan: string;
+  pending_plan: string | null;
+  subscription_status: string;
+  subscription_active: boolean;
+  trial_ends_at: string | null;
+  current_period_end: string | null;
+  paid: boolean;
+  provider: "abacatepay" | "mock";
 };

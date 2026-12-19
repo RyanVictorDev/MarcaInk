@@ -79,13 +79,40 @@ Com `SMTP_ADDRESS` preenchido, a API manda o link de "esqueci minha senha" e a c
 - Login, cadastro, redefinição de senha, horários públicos, agendamento e cancelamento têm limite de tentativas por IP.
 - Trocar a senha ou desativar alguém derruba as sessões abertas dessa pessoa.
 
-## AbacatePay
+## AbacatePay (assinaturas)
 
-- Webhook: `POST /webhooks/abacate`
-- Checkout: `POST /api/v1/billing/checkout` (com JWT)
-- Sem `ABACATEPAY_API_KEY`, o billing ativa em **modo demonstração** para desenvolvimento.
+Fluxo: o dono escolhe o plano → a API cria (ou reaproveita) o produto do plano e o cliente no AbacatePay e abre uma **cobrança de assinatura mensal** → o dono paga no checkout → o webhook `subscription.completed` chega assinado → só aí o plano muda.
 
-As variáveis ficam no `.env`. O modelo está em `.env.example`.
+| Rota | O que faz |
+| --- | --- |
+| `GET /api/v1/billing` | situação da assinatura |
+| `POST /api/v1/billing/checkout` `{ plan }` | abre o checkout (só o dono) |
+| `POST /api/v1/billing/cancel` | cancela; o acesso segue até o fim do período pago |
+| `POST /webhooks/abacate` | eventos do AbacatePay |
+
+Eventos tratados: `subscription.completed` (ativa e aplica o plano), `subscription.renewed` (renova), `subscription.payment_failed` (em atraso), `subscription.cancelled` (cancela). Ao trocar de plano, a assinatura antiga é cancelada depois que a nova é paga.
+
+Segurança do webhook: exige o `webhookSecret` da URL **e** a assinatura `X-Webhook-Signature` (HMAC-SHA256 do corpo), ou o formato Standard Webhooks (`webhook-id`, `webhook-timestamp`, `webhook-signature`). Sem isso, responde 401. Eventos repetidos são ignorados.
+
+Sem `ABACATEPAY_API_KEY`, o billing fica em **modo demonstração** (ativa na hora, sem cobrar) — só fora de produção.
+
+### Testar no sandbox (localhost)
+
+O AbacatePay só envia webhook para HTTPS, então em localhost use a CLI deles no lugar de cadastrar webhook no painel:
+
+```bash
+# .env da API
+ABACATEPAY_API_KEY=abc_dev_...          # chave do modo Dev
+ABACATEPAY_WEBHOOK_SECRET=um-segredo-qualquer
+
+npm i -g @abacatepay/cli
+abacatepay login
+abacatepay listen --forward-to "http://localhost:3000/webhooks/abacate?webhookSecret=um-segredo-qualquer"
+```
+
+Depois, no app: **Plano → Assinar** → pague com cartão de teste no checkout → o terminal da CLI mostra o `subscription.completed` e o plano muda. Para disparar eventos sem pagar: `abacatepay trigger subscription.renewed`.
+
+Em produção, cadastre no painel o webhook `https://SEU_DOMINIO/webhooks/abacate?webhookSecret=SEU_SECRET` com os eventos de assinatura.
 
 ## Licença
 

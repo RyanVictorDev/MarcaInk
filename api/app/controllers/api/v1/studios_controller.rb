@@ -23,7 +23,7 @@ module Api
       end
 
       def studio_json(studio)
-        studio.as_json(only: %i[id name slug phone address instagram cancellation_policy cancellation_hours buffer_minutes min_booking_hours subscription_status plan trial_ends_at])
+        studio.as_json(only: %i[id name slug phone address instagram cancellation_policy cancellation_hours buffer_minutes min_booking_hours subscription_status plan pending_plan trial_ends_at current_period_end])
           .merge(subscription_active: studio.subscription_active?)
       end
     end
