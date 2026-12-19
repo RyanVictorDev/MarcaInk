@@ -75,7 +75,12 @@ export default function HomePage() {
               key={plan.name}
               className={plan.highlight ? "hover-card border-accent/50 shadow-[0_0_40px_-12px_var(--accent)]" : "hover-card"}
             >
-              <p className="text-sm text-muted">{plan.name}</p>
+              <p className="flex items-center justify-between text-sm text-muted">
+                {plan.name}
+                {plan.highlight && (
+                  <span className="rounded-full bg-accent-fill px-2 py-0.5 text-[11px] font-semibold text-on-accent">Mais escolhido</span>
+                )}
+              </p>
               <p className="mt-2 text-3xl font-semibold">
                 {plan.price}
                 <span className="text-base font-normal text-muted">/mês</span>

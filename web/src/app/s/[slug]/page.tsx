@@ -1,8 +1,8 @@
 "use client";
 
 import { useParams } from "next/navigation";
-import { FormEvent, useEffect, useMemo, useState } from "react";
-import { MapPin, Phone } from "lucide-react";
+import { CSSProperties, FormEvent, useEffect, useMemo, useState } from "react";
+import { CalendarPlus, Download, Loader2, MapPin, MessageCircle, Phone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, TextField } from "@/components/ui/field";
@@ -13,6 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ApiError, BookedAppointment, PublicStudioResponse, publicApi, Slot } from "@/lib/api";
 import { displayPhone, formatBrazilPhone, normalizePhone, validateBrazilPhone, validateEmail, validateNotes, validatePersonName } from "@/lib/validators";
 import { cn, formatDateTime, formatMoney } from "@/lib/utils";
+import { downloadIcs, googleCalendarUrl, whatsappUrl } from "@/lib/calendar";
 
 const steps = ["Serviço", "Artista", "Horário", "Seus dados"] as const;
 
@@ -202,31 +203,78 @@ export default function PublicBookingPage() {
   }
 
   if (booked) {
+    // Regra do pico e do fim: a última tela é a que o cliente lembra. Ela
+    // resume tudo e deixa o próximo passo (guardar na agenda) a um toque.
+    const artistName = data.artists.find((artist) => artist.id === artistId)?.name;
+    const event = {
+      title: `${service?.name ?? "Sessão"} · ${booked.studio_name}`,
+      startsAt: booked.starts_at,
+      // ends_at inclui o intervalo de limpeza do estúdio; para o cliente vale só a duração do serviço.
+      endsAt: service
+        ? new Date(new Date(booked.starts_at).getTime() + service.duration_minutes * 60000).toISOString()
+        : booked.ends_at,
+      location: data.studio.address,
+      details: [artistName && `Com ${artistName}`, `Para cancelar: ${window.location.origin}/cancelar/${booked.cancel_token}`]
+        .filter(Boolean)
+        .join("\n"),
+    };
+    const firstName = customer.name.trim().split(/\s+/)[0];
     return (
-      <div className="stencil-in mx-auto flex min-h-screen max-w-lg flex-col items-center justify-center px-6 text-center">
-        <svg viewBox="0 0 72 72" className="h-16 w-16" aria-hidden>
-          <circle className="ink-stroke" cx="36" cy="36" r="30" />
-          <path className="ink-check" d="M22 38 l10 10 18-22" />
-        </svg>
-        <h1 className="mt-4 text-2xl font-semibold">Agendamento confirmado</h1>
-        <p className="mt-2 text-muted">
-          {formatDateTime(booked.starts_at)} no {booked.studio_name}. O estúdio já recebeu seu horário.
-        </p>
-        <p className="mt-3 text-sm text-muted">
-          Se precisar desmarcar, guarde este link:{" "}
-          <Link href={`/cancelar/${booked.cancel_token}`} className="text-accent hover:underline">
-            cancelar agendamento
-          </Link>
-          . Ele também vai no e-mail de confirmação, quando o estúdio tiver e-mail configurado.
-        </p>
-        <div className="mt-6 flex gap-4 text-sm">
-          <a href={`/s/${slug}`} className="text-accent hover:underline">
-            Fazer outro agendamento
-          </a>
-          <Link href="/" className="nav-ink">
-            Início
-          </Link>
+      <div className="mx-auto flex min-h-screen max-w-lg flex-col justify-center px-5 py-10">
+        <div className="stencil-in flex flex-col items-center text-center">
+          <svg viewBox="0 0 72 72" className="h-16 w-16" aria-hidden>
+            <circle className="ink-stroke" cx="36" cy="36" r="30" />
+            <path className="ink-check" d="M22 38 l10 10 18-22" />
+          </svg>
+          <h1 className="mt-4 text-2xl font-semibold">{firstName ? `Fechado, ${firstName}!` : "Agendamento confirmado"}</h1>
+          <p className="mt-1 text-muted">Seu horário está reservado. O estúdio já foi avisado.</p>
         </div>
+
+        <Card className="seq-in mt-6 space-y-1" style={{ "--i": 2 } as CSSProperties}>
+          <p className="text-lg font-semibold first-letter:uppercase">{formatDateTime(booked.starts_at)}</p>
+          <p className="text-sm text-foreground">
+            {service?.name}
+            {artistName ? ` · com ${artistName}` : ""}
+          </p>
+          <p className="text-sm text-muted">{booked.studio_name}</p>
+          {data.studio.address && (
+            <p className="inline-flex items-center gap-1 text-sm text-muted">
+              <MapPin className="h-4 w-4 shrink-0" /> {data.studio.address}
+            </p>
+          )}
+        </Card>
+
+        <div className="seq-in mt-4 grid gap-2" style={{ "--i": 4 } as CSSProperties}>
+          <Button href={googleCalendarUrl(event)} target="_blank" rel="noreferrer" size="lg">
+            <CalendarPlus className="h-5 w-5" /> Salvar no Google Agenda
+          </Button>
+          <Button variant="outline" onClick={() => downloadIcs(event, String(booked.id))}>
+            <Download className="h-4 w-4" /> Salvar no iPhone ou Outlook
+          </Button>
+          {data.studio.phone && (
+            <Button
+              variant="outline"
+              href={whatsappUrl(
+                data.studio.phone,
+                `Oi! Acabei de marcar ${service?.name ?? "uma sessão"} para ${formatDateTime(booked.starts_at)}${artistName ? ` com ${artistName}` : ""}. Sou ${customer.name.trim()}.`
+              )}
+              target="_blank"
+              rel="noreferrer"
+            >
+              <MessageCircle className="h-4 w-4" /> Mandar referências no WhatsApp
+            </Button>
+          )}
+        </div>
+
+        {data.studio.cancellation_policy && (
+          <p className="mt-6 text-center text-xs text-muted">{data.studio.cancellation_policy}</p>
+        )}
+        <p className="mt-2 text-center text-sm text-muted">
+          Imprevisto?{" "}
+          <Link href={`/cancelar/${booked.cancel_token}`} className="text-accent hover:underline">
+            Cancelar agendamento
+          </Link>
+        </p>
       </div>
     );
   }
@@ -352,15 +400,18 @@ export default function PublicBookingPage() {
               )}
               {!slotsLoading && activeDay && (
                 <>
-                  <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" role="group" aria-label="Escolha o dia">
+                  <div className="snap-row -mx-1 flex gap-2 overflow-x-auto px-1 pb-1" role="group" aria-label="Escolha o dia">
                     {slotDays.map((day) => (
                       <button
                         key={day.key}
                         type="button"
                         aria-pressed={day.key === activeDay.key}
-                        onClick={() => setPickedDay(day.key)}
+                        onClick={(event) => {
+                          setPickedDay(day.key);
+                          event.currentTarget.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+                        }}
                         className={cn(
-                          "flex shrink-0 flex-col items-center rounded-xl border px-3 py-2 text-sm transition",
+                          "flex min-w-16 shrink-0 flex-col items-center rounded-xl border px-3 py-2 text-sm transition active:scale-95",
                           day.key === activeDay.key ? "border-accent bg-accent/15 text-foreground" : "border-card-border text-muted hover:border-accent/40"
                         )}
                       >
@@ -370,9 +421,10 @@ export default function PublicBookingPage() {
                     ))}
                   </div>
                   <div className="grid grid-cols-3 gap-2 sm:grid-cols-4" role="group" aria-label={`Horários de ${activeDay.weekday}, ${activeDay.date}`}>
-                    {activeDay.slots.map((slot) => (
+                    {activeDay.slots.map((slot, index) => (
                       <button
-                        key={slot.starts_at}
+                        key={`${activeDay.key}-${slot.starts_at}`}
+                        style={{ "--i": index } as CSSProperties}
                         type="button"
                         aria-label={slot.label}
                         aria-pressed={startsAt === slot.starts_at}
@@ -381,7 +433,7 @@ export default function PublicBookingPage() {
                           setSlotNotice("");
                         }}
                         className={cn(
-                          "rounded-lg border px-3 py-2 text-sm tabular-nums transition",
+                          "seq-in rounded-lg border px-3 py-2.5 text-sm tabular-nums transition active:scale-95",
                           startsAt === slot.starts_at ? "border-accent bg-accent/15" : "border-card-border hover:border-accent/40"
                         )}
                       >
@@ -495,7 +547,13 @@ export default function PublicBookingPage() {
                   Voltar
                 </Button>
                 <Button className="flex-1" type="submit" disabled={submitting}>
-                  {submitting ? "Confirmando..." : "Confirmar agendamento"}
+                  {submitting ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" /> Reservando seu horário...
+                    </>
+                  ) : (
+                    "Confirmar agendamento"
+                  )}
                 </Button>
               </div>
             </form>
