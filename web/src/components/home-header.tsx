@@ -6,6 +6,7 @@ import { Logo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useLiquidGlass } from "@/lib/liquid-glass";
 
 const sections = [
   { id: "features", label: "Recursos" },
@@ -23,6 +24,7 @@ function scrollToSection(id: string) {
 
 export function HomeHeader() {
   const [scrolled, setScrolled] = useState(false);
+  const barRef = useLiquidGlass<HTMLDivElement>({ radius: 24, bezel: 18, depth: 30, dispersion: 4, blur: 4 }, scrolled);
 
   useEffect(() => {
     const onPop = () => scrollToSection(window.location.hash.replace("#", ""));
@@ -46,11 +48,17 @@ export function HomeHeader() {
   return (
     <header
       className={cn(
-        "sticky top-0 z-30 mb-12 transition-colors duration-300",
-        scrolled && "border-b border-card-border bg-header backdrop-blur-md"
+        "sticky top-0 z-30 mb-12 transition-[padding] duration-300",
+        scrolled && "px-3 pt-3"
       )}
     >
-      <div className="mx-auto flex max-w-6xl flex-col gap-4 px-6 py-5 sm:flex-row sm:items-center sm:justify-between">
+      <div
+        ref={barRef}
+        className={cn(
+          "mx-auto flex max-w-6xl flex-col gap-4 px-6 py-5 transition-[padding,border-radius] duration-300 sm:flex-row sm:items-center sm:justify-between",
+          scrolled && "liquid liquid-bar rounded-[24px] py-3"
+        )}
+      >
         <Logo />
         <nav className="hidden items-center gap-7 text-sm md:flex">
           {sections.map((section) => (

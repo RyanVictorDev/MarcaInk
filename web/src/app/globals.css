@@ -255,6 +255,96 @@ body::after {
     0 30px 80px -36px var(--shadow);
 }
 
+/*
+ * Liquid glass. A borda é um degradê de luz (mais forte no alto à esquerda,
+ * como um reflexo) e o fundo leva um véu fino da cor do tema. Sem suporte a
+ * refração (Safari, Firefox), fica o vidro fosco; com suporte, o script tira
+ * o desfoque e a borda passa a entortar o fundo (data-liquid="on").
+ */
+.liquid {
+  --glass-tint: color-mix(in srgb, var(--card) 46%, transparent);
+  --glass-rim-hi: rgb(255 255 255 / 0.5);
+  --glass-rim-lo: rgb(255 255 255 / 0.04);
+  --glass-sheen: rgb(255 255 255 / 0.08);
+  border: 1px solid transparent;
+  background:
+    radial-gradient(120% 80% at 18% 0%, var(--glass-sheen), transparent 55%) padding-box,
+    linear-gradient(var(--glass-tint), var(--glass-tint)) padding-box,
+    linear-gradient(
+        140deg,
+        var(--glass-rim-hi),
+        var(--glass-rim-lo) 32%,
+        var(--glass-rim-lo) 68%,
+        color-mix(in srgb, var(--glass-rim-hi) 55%, transparent)
+      )
+      border-box;
+  box-shadow:
+    inset 0 1px 1px rgb(255 255 255 / 0.18),
+    inset 0 -8px 16px -12px rgb(255 255 255 / 0.12),
+    0 20px 44px -24px var(--shadow);
+  backdrop-filter: blur(18px) saturate(170%);
+  -webkit-backdrop-filter: blur(18px) saturate(170%);
+}
+
+.liquid[data-liquid="on"] {
+  --glass-tint: color-mix(in srgb, var(--card) 22%, transparent);
+}
+
+/* Para painéis com muito texto (modal): mais véu, leitura em primeiro lugar. */
+.liquid-strong {
+  --glass-tint: color-mix(in srgb, var(--card) 80%, transparent);
+}
+
+.liquid-strong[data-liquid="on"] {
+  --glass-tint: color-mix(in srgb, var(--card) 74%, transparent);
+}
+
+[data-theme="light"] .liquid {
+  --glass-tint: color-mix(in srgb, var(--card) 52%, transparent);
+  --glass-rim-hi: rgb(255 255 255 / 0.95);
+  --glass-rim-lo: rgb(255 255 255 / 0.25);
+  --glass-sheen: rgb(255 255 255 / 0.4);
+}
+
+[data-theme="light"] .liquid[data-liquid="on"] {
+  --glass-tint: color-mix(in srgb, var(--card) 30%, transparent);
+}
+
+[data-theme="light"] .liquid-strong {
+  --glass-tint: color-mix(in srgb, var(--card) 88%, transparent);
+}
+
+[data-theme="light"] .liquid-strong[data-liquid="on"] {
+  --glass-tint: color-mix(in srgb, var(--card) 84%, transparent);
+}
+
+/* Barra de navegação: o texto da tela passa por baixo dela, então o miolo
+   leva um véu médio para os rótulos continuarem legíveis. */
+.liquid-bar[data-liquid="on"] {
+  --glass-tint: color-mix(in srgb, var(--card) 48%, transparent);
+}
+
+[data-theme="light"] .liquid-bar[data-liquid="on"] {
+  --glass-tint: color-mix(in srgb, var(--card) 56%, transparent);
+}
+
+/* Item ativo da barra: uma gota de vidro dentro do vidro. */
+.liquid-drop {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  box-shadow:
+    inset 0 1px 1px rgb(255 255 255 / 0.22),
+    inset 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .liquid,
+  .liquid[data-liquid="on"] {
+    --glass-tint: var(--card);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
 .glass-in {
   animation: glass-rise 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
 }

@@ -3,6 +3,7 @@
 import { AlertCircle, Check, X } from "lucide-react";
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
+import { useLiquidGlass } from "@/lib/liquid-glass";
 
 type Tone = "success" | "error";
 
@@ -66,6 +67,7 @@ function ToastCard({ toast, onClose }: { toast: Toast; onClose: () => void }) {
   const remaining = useRef(LIFE_MS);
   const started = useRef(0);
   const barRef = useRef<HTMLSpanElement>(null);
+  const cardRef = useLiquidGlass<HTMLDivElement>({ radius: 20, bezel: 14, depth: 24, dispersion: 4 });
   const success = toast.tone === "success";
 
   function clearTimer() {
@@ -87,8 +89,9 @@ function ToastCard({ toast, onClose }: { toast: Toast; onClose: () => void }) {
 
   return (
     <div
+      ref={cardRef}
       role={success ? "status" : "alert"}
-      className="toast-in pointer-events-auto relative overflow-hidden rounded-2xl border border-card-border bg-menu shadow-[0_22px_50px_-24px_var(--shadow)]"
+      className="toast-in liquid liquid-strong pointer-events-auto relative overflow-hidden rounded-[20px]"
       onMouseEnter={() => {
         remaining.current = Math.max(0, remaining.current - (Date.now() - started.current));
         clearTimer();

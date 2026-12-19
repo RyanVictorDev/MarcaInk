@@ -2,6 +2,7 @@
 
 import { ReactNode, useEffect, useId, useState } from "react";
 import { createPortal } from "react-dom";
+import { useLiquidGlass } from "@/lib/liquid-glass";
 
 type ModalProps = {
   open: boolean;
@@ -15,6 +16,8 @@ export function Modal({ open, title, onClose, children }: ModalProps) {
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => setMounted(true), []);
+  // Só monta o filtro quando a folha está na tela (ela não existe fechada).
+  const sheetRef = useLiquidGlass<HTMLDivElement>({ radius: 28, bezel: 22, depth: 34, dispersion: 5, blur: 0.6 }, open && mounted);
 
   useEffect(() => {
     if (!open) return;
@@ -47,7 +50,8 @@ export function Modal({ open, title, onClose, children }: ModalProps) {
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="glass-in glass-panel relative z-10 max-h-[min(92dvh,100%)] w-full overflow-y-auto overscroll-contain rounded-t-3xl border border-white/15 bg-card/55 p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] backdrop-blur-2xl backdrop-saturate-150 light:border-white/70 light:bg-card/70 sm:max-h-[90vh] sm:max-w-lg sm:rounded-2xl sm:p-6"
+        ref={sheetRef}
+        className="glass-in liquid liquid-strong relative z-10 mx-2 mb-[max(0.5rem,env(safe-area-inset-bottom))] max-h-[min(90dvh,100%)] w-full overflow-y-auto overscroll-contain rounded-[28px] p-5 sm:m-0 sm:max-h-[90vh] sm:max-w-lg sm:p-6"
       >
         <div className="mb-4 flex items-start justify-between gap-4 sm:mb-5">
           <h2 id={titleId} className="text-lg font-semibold">
