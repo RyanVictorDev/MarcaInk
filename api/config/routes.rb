@@ -29,7 +29,9 @@ Rails.application.routes.draw do
           post :read
         end
       end
+      get "billing", to: "billing#show"
       post "billing/checkout", to: "billing#checkout"
+      post "billing/cancel", to: "billing#cancel"
 
       namespace :public do
         get "studios/:slug", to: "studios#show"

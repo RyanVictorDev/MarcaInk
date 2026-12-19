@@ -1,11 +1,11 @@
 "use client";
 
-import { AlertCircle, Check, X } from "lucide-react";
+import { AlertCircle, Check, Info, X } from "lucide-react";
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { useLiquidGlass } from "@/lib/liquid-glass";
 
-type Tone = "success" | "error";
+type Tone = "success" | "error" | "info";
 
 type Toast = {
   id: number;
@@ -17,6 +17,7 @@ type Toast = {
 type ToastApi = {
   success: (title: string, description?: string) => void;
   error: (title: string, description?: string) => void;
+  info: (title: string, description?: string) => void;
 };
 
 const ToastContext = createContext<ToastApi | null>(null);
@@ -46,6 +47,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     () => ({
       success: (title, description) => push("success", title, description),
       error: (title, description) => push("error", title, description),
+      info: (title, description) => push("info", title, description),
     }),
     [push]
   );
@@ -69,6 +71,7 @@ function ToastCard({ toast, onClose }: { toast: Toast; onClose: () => void }) {
   const barRef = useRef<HTMLSpanElement>(null);
   const cardRef = useLiquidGlass<HTMLDivElement>({ radius: 20, bezel: 14, depth: 24, dispersion: 4 });
   const success = toast.tone === "success";
+  const info = toast.tone === "info";
 
   function clearTimer() {
     if (timer.current !== null) window.clearTimeout(timer.current);
@@ -90,7 +93,7 @@ function ToastCard({ toast, onClose }: { toast: Toast; onClose: () => void }) {
   return (
     <div
       ref={cardRef}
-      role={success ? "status" : "alert"}
+      role={success || info ? "status" : "alert"}
       className="toast-in liquid liquid-strong pointer-events-auto relative overflow-hidden rounded-[20px]"
       onMouseEnter={() => {
         remaining.current = Math.max(0, remaining.current - (Date.now() - started.current));
@@ -106,10 +109,10 @@ function ToastCard({ toast, onClose }: { toast: Toast; onClose: () => void }) {
         <span
           className={cn(
             "mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full",
-            success ? "bg-success/15 text-success" : "bg-danger/15 text-danger"
+            success ? "bg-success/15 text-success" : info ? "bg-foreground/10 text-foreground" : "bg-danger/15 text-danger"
           )}
         >
-          {success ? <Check className="h-4 w-4" /> : <AlertCircle className="h-4 w-4" />}
+          {success ? <Check className="h-4 w-4" /> : info ? <Info className="h-4 w-4" /> : <AlertCircle className="h-4 w-4" />}
         </span>
         <div className="min-w-0 flex-1 pt-1">
           <p className="text-sm font-medium text-foreground">{toast.title}</p>
@@ -124,7 +127,7 @@ function ToastCard({ toast, onClose }: { toast: Toast; onClose: () => void }) {
           <X className="h-4 w-4" />
         </button>
       </div>
-      <span ref={barRef} className={cn("toast-life absolute inset-x-0 bottom-0 h-0.5", success ? "bg-success" : "bg-danger")} />
+      <span ref={barRef} className={cn("toast-life absolute inset-x-0 bottom-0 h-0.5", success ? "bg-success" : info ? "bg-foreground/40" : "bg-danger")} />
     </div>
   );
 }

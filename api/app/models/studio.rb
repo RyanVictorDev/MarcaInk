@@ -22,9 +22,19 @@ class Studio < ApplicationRecord
 
   before_validation :normalize_slug
 
+  PLANS = %w[solo studio pro].freeze
+
+  validates :plan, inclusion: { in: PLANS }
+  validates :pending_plan, inclusion: { in: PLANS }, allow_nil: true
+
   def subscription_active?
-    %w[active trialing].include?(subscription_status) &&
-      (subscription_status != "trialing" || trial_ends_at.nil? || trial_ends_at > Time.current)
+    case subscription_status
+    when "active" then true
+    when "trialing" then trial_ends_at.nil? || trial_ends_at > Time.current
+    # Cancelou: segue com acesso até o fim do período que já pagou.
+    when "cancelled" then current_period_end.present? && current_period_end >= Date.current
+    else false
+    end
   end
 
   def artists
