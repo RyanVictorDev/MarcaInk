@@ -35,11 +35,43 @@ export default function DashboardPage() {
   const [data, setData] = useState<DashboardData | null>(null);
   const ownAgenda = role === "artist";
 
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+
   useEffect(() => {
     const token = getToken();
     if (!token) return;
-    api<DashboardData>("/api/v1/dashboard", { token }).then(setData);
-  }, []);
+    let active = true;
+    const load = () =>
+      api<DashboardData>("/api/v1/dashboard", { token })
+        .then((next) => {
+          if (!active) return;
+          setData(next);
+          setFailed(false);
+        })
+        .catch(() => {
+          if (active) setFailed(true);
+        });
+    load();
+    // Quando um cliente marca ou cancela pelo link, os números atualizam sozinhos.
+    window.addEventListener("marcaink:bookings-changed", load);
+    return () => {
+      active = false;
+      window.removeEventListener("marcaink:bookings-changed", load);
+    };
+  }, [attempt]);
+
+  if (!data && failed) {
+    return (
+      <Card className="space-y-3">
+        <p className="font-medium">Não deu para carregar o início</p>
+        <p className="text-sm text-muted">Confira sua internet e tente de novo.</p>
+        <Button variant="outline" onClick={() => setAttempt((value) => value + 1)}>
+          Tentar de novo
+        </Button>
+      </Card>
+    );
+  }
 
   if (!data) {
     return (

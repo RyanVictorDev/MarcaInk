@@ -6,7 +6,7 @@ module Api
       def index
         render json: {
           unread_count: current_user.notifications.unread.count,
-          notifications: current_user.notifications.recent.includes(appointment: [ :service, :artist ]).limit(20).map { |note| notification_json(note) }
+          notifications: current_user.notifications.recent.includes(appointment: [ :service, :artist, :payments ]).limit(20).map { |note| notification_json(note) }
         }
       end
 
@@ -34,7 +34,8 @@ module Api
           service_name: appointment.service.name,
           artist_name: appointment.artist.name,
           for_you: note.user_id == appointment.artist_id,
-          starts_at: appointment.starts_at
+          starts_at: appointment.starts_at,
+          paid_cents: appointment.payments.sum(&:amount_cents)
         }
       end
     end

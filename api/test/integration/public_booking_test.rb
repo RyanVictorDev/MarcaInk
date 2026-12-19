@@ -113,4 +113,18 @@ class PublicBookingTest < ActionDispatch::IntegrationTest
     book(local_time(@studio, @day, 16))
     assert_response :too_many_requests
   end
+
+  test "link de cancelamento mostra o sinal já pago e o aviso leva o valor" do
+    book(local_time(@studio, @day, 14))
+    appointment = Appointment.find_by!(cancel_token: json.dig("appointment", "cancel_token"))
+    appointment.payments.create!(studio: @studio, user: @artist, amount_cents: 150_00, method: "pix", paid_at: Time.current)
+
+    get "/api/v1/public/bookings/cancel/#{appointment.cancel_token}"
+    assert_equal 150_00, json.dig("appointment", "paid_cents")
+
+    post "/api/v1/public/bookings/cancel/#{appointment.cancel_token}"
+    get "/api/v1/notifications", headers: auth_headers(@artist)
+    cancel_note = json["notifications"].find { |note| note["kind"] == "cancellation" }
+    assert_equal 150_00, cancel_note["paid_cents"]
+  end
 end

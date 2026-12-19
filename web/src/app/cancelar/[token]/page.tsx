@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CancellationInfo, publicApi } from "@/lib/api";
-import { formatDateTime } from "@/lib/utils";
+import { formatDateTime, formatMoney } from "@/lib/utils";
 
 type State = "loading" | "ready" | "cancelled" | "missing";
 
@@ -93,6 +93,12 @@ export default function CancelBookingPage() {
             {info.cancellable ? (
               <>
                 <p className="mt-4 text-sm text-muted">Depois de cancelar, o horário fica livre para outra pessoa.</p>
+                {info.paid_cents > 0 && (
+                  <p className="mt-2 text-sm text-muted">
+                    Você já pagou {formatMoney(info.paid_cents)} ao estúdio. O que acontece com esse valor segue a política
+                    de cancelamento do {info.studio_name}; o estúdio vai ser avisado.
+                  </p>
+                )}
                 {error && <p className="mt-3 text-sm text-danger">{error}</p>}
                 <Button className="mt-6 w-full" onClick={cancel} disabled={busy}>
                   {busy ? "Cancelando..." : "Cancelar minha sessão"}
