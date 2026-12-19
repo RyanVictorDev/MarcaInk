@@ -11,6 +11,7 @@ import { useStaff } from "@/components/staff-context";
 import { clearToken } from "@/lib/auth-store";
 import { roleLabel } from "@/lib/roles";
 import { cn } from "@/lib/utils";
+import { useLiquidGlass } from "@/lib/liquid-glass";
 
 const SHORT: Record<string, string> = {
   "/app": "Início",
@@ -37,6 +38,7 @@ export function MobileNav({ links }: { links: NavLink[] }) {
   const router = useRouter();
   const { studio, user, role } = useStaff();
   const [open, setOpen] = useState(false);
+  const barRef = useLiquidGlass<HTMLElement>({ radius: 26, bezel: 18, depth: 30, dispersion: 4, blur: 3 });
   const columns = COLUMNS[links.length] ?? "grid-cols-3";
 
   return (
@@ -108,8 +110,9 @@ export function MobileNav({ links }: { links: NavLink[] }) {
     )}
 
     <nav
+      ref={barRef}
       aria-label="Navegação principal"
-      className="fixed bottom-0 left-0 right-0 z-30 border-t border-card-border bg-card/95 px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur md:hidden"
+      className="liquid liquid-bar fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-3 right-3 z-30 rounded-[26px] p-1.5 md:hidden"
     >
       <ul className={cn("grid gap-1", columns)}>
         {links.map(({ href, icon: Icon }) => (
@@ -117,8 +120,8 @@ export function MobileNav({ links }: { links: NavLink[] }) {
             <Link
               href={href}
               className={cn(
-                "flex flex-col items-center gap-0.5 rounded-lg px-1 py-1 text-[10px]",
-                pathname === href ? "text-accent" : "text-muted"
+                "flex flex-col items-center gap-0.5 rounded-[20px] px-1 py-1.5 text-[10px] transition active:scale-95",
+                pathname === href ? "liquid-drop text-accent" : "text-muted"
               )}
             >
               <Icon className="h-4 w-4" />
