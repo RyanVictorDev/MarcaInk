@@ -7,6 +7,7 @@ import { ReactNode, useEffect } from "react";
 import { BookingAlertsButton, BookingAlertsProvider } from "@/components/booking-alerts";
 import { Logo } from "@/components/logo";
 import { MobileNav } from "@/components/mobile-nav";
+import { PlanBanner } from "@/components/plan-banner";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { ToastProvider } from "@/components/ui/toast";
@@ -89,6 +90,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <BookingAlertsButton />
             </div>
           )}
+          {allowed && <PlanBanner />}
           {allowed ? children : null}
         </main>
       </div>

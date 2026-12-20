@@ -27,9 +27,13 @@ class Studio < ApplicationRecord
   validates :plan, inclusion: { in: PLANS }
   validates :pending_plan, inclusion: { in: PLANS }, allow_nil: true
 
+  RENEWAL_GRACE_DAYS = 5
+
   def subscription_active?
     case subscription_status
-    when "active" then true
+    # Se o aviso de cobrança da AbacatePay se perder, o plano não fica liberado para sempre:
+    # depois do fim do período ainda há alguns dias de tolerância.
+    when "active" then current_period_end.nil? || current_period_end >= Date.current - RENEWAL_GRACE_DAYS
     when "trialing" then trial_ends_at.nil? || trial_ends_at > Time.current
     # Cancelou: segue com acesso até o fim do período que já pagou.
     when "cancelled" then current_period_end.present? && current_period_end >= Date.current
