@@ -24,6 +24,7 @@ module Api
           on: from_day.iso8601,
           total_cents: rows.sum(&:amount_cents),
           by_method: Payment::METHODS.index_with { |method| grouped[method] || 0 },
+          by_artist: by_artist(rows),
           entries: rows.map { |payment| entry_json(payment) }
         }
       end
@@ -44,6 +45,21 @@ module Api
         Date.iso8601(raw.to_s)
       rescue ArgumentError, Date::Error
         zone.today
+      end
+
+      # Quanto entrou no período por profissional e quanto fica de comissão para cada um.
+      def by_artist(rows)
+        rows.group_by { |payment| payment.appointment.artist }.map do |artist, payments|
+          total = payments.sum(&:amount_cents)
+          percent = artist.commission_percent
+          {
+            artist_id: artist.id,
+            artist: artist.name,
+            total_cents: total,
+            commission_percent: percent,
+            commission_cents: percent ? (total * percent / 100.0).round : nil
+          }
+        end.sort_by { |row| -row[:total_cents] }
       end
 
       def entry_json(payment)

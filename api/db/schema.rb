@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_20_190000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_20_200000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -174,8 +174,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_190000) do
     t.datetime "updated_at", null: false
     t.boolean "account_owner", default: false, null: false
     t.boolean "bookable", default: true, null: false
+    t.integer "commission_percent"
     t.index ["studio_id", "email"], name: "index_users_on_studio_id_and_email", unique: true
     t.index ["studio_id"], name: "index_users_on_studio_id"
+    t.check_constraint "commission_percent IS NULL OR commission_percent >= 0 AND commission_percent <= 100", name: "users_commission_percent_range"
   end
 
   create_table "working_hours", force: :cascade do |t|

@@ -18,6 +18,7 @@ Rails.application.routes.draw do
       resources :closed_days, only: [ :create, :destroy ]
       resources :services, except: [ :show ]
       resources :artists, only: [ :index, :create, :update, :destroy ]
+      resources :clients, only: [ :index ]
       resources :appointments, only: [ :index, :show, :create, :update ] do
         resources :payments, only: [ :create, :update, :destroy ]
       end

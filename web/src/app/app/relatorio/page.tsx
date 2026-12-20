@@ -30,7 +30,16 @@ type Report = {
   on: string;
   total_cents: number;
   by_method: Record<string, number>;
+  by_artist?: ArtistTotal[];
   entries: Entry[];
+};
+
+type ArtistTotal = {
+  artist_id: number;
+  artist: string;
+  total_cents: number;
+  commission_percent: number | null;
+  commission_cents: number | null;
 };
 
 type Preset = "today" | "yesterday" | "week" | "month";
@@ -224,6 +233,33 @@ export default function ReportPage() {
               )}
             </div>
           </Card>
+
+          {(report.by_artist ?? []).length > 0 && (
+            <Card>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="font-semibold">Comissões</h2>
+                <p className="text-sm text-muted">Sobre o que entrou no período</p>
+              </div>
+              <ul className="mt-4 divide-y divide-card-border">
+                {(report.by_artist ?? []).map((row) => (
+                  <li key={row.artist_id} className="flex items-center justify-between gap-3 py-2.5 text-sm">
+                    <div className="min-w-0">
+                      <p className="truncate font-medium">{row.artist}</p>
+                      <p className="text-xs text-muted">
+                        Entrou {formatBrl(row.total_cents)}
+                        {row.commission_percent != null ? ` · ${row.commission_percent}%` : ""}
+                      </p>
+                    </div>
+                    {row.commission_cents != null ? (
+                      <p className="shrink-0 font-semibold tabular-nums text-accent">{formatBrl(row.commission_cents)}</p>
+                    ) : (
+                      <p className="shrink-0 text-xs text-muted">Sem % definida na Equipe</p>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
 
           {report.entries.length > 0 && (
             <Card>

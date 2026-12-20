@@ -102,6 +102,11 @@ module Api
       def artist_params
         permitted = params.require(:artist).permit(:name, :email, :color, :password)
         permitted.delete(:password) if permitted[:password].blank?
+        # Só o dono define quanto cada um ganha.
+        if current_user.owner? && params[:artist]&.key?(:commission_percent)
+          value = params[:artist][:commission_percent]
+          permitted[:commission_percent] = value.blank? ? nil : value
+        end
         if permitted[:color].present? && !COLORS.include?(permitted[:color])
           permitted.delete(:color)
         end
@@ -109,7 +114,7 @@ module Api
       end
 
       def artist_json(artist)
-        artist.as_json(only: %i[id name email color role account_owner])
+        artist.as_json(only: %i[id name email color role account_owner commission_percent])
       end
     end
   end

@@ -16,6 +16,7 @@ class User < ApplicationRecord
   ASSIGNABLE_ROLES = %w[lead artist].freeze
 
   validates :role, inclusion: { in: ROLES }
+  validates :commission_percent, numericality: { only_integer: true, greater_than_or_equal_to: 0, less_than_or_equal_to: 100 }, allow_nil: true
   validate :account_details
   validate :artist_seat_available
   before_validation :normalize_account
