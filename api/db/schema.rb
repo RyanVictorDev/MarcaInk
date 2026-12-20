@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_20_210000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_20_220000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -159,6 +159,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_210000) do
     t.string "abacate_customer_id"
     t.string "abacate_checkout_id"
     t.date "current_period_end"
+    t.datetime "past_due_since"
+    t.jsonb "billing_notices", default: {}, null: false
     t.index ["abacate_checkout_id"], name: "index_studios_on_abacate_checkout_id", unique: true, where: "(abacate_checkout_id IS NOT NULL)"
     t.index ["abacate_subscription_id"], name: "index_studios_on_abacate_subscription_id", unique: true, where: "(abacate_subscription_id IS NOT NULL)"
     t.index ["slug"], name: "index_studios_on_slug", unique: true

@@ -102,6 +102,7 @@ export type Studio = {
   trial_ends_at?: string;
   pending_plan?: string | null;
   current_period_end?: string | null;
+  past_due_since?: string | null;
   subscription_active?: boolean;
   cancellation_policy?: string;
 };
@@ -133,6 +134,7 @@ export type Billing = {
   subscription_active: boolean;
   trial_ends_at: string | null;
   current_period_end: string | null;
+  past_due_until?: string | null;
   paid: boolean;
   provider: "abacatepay" | "mock";
 };

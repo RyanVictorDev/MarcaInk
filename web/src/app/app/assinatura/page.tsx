@@ -139,7 +139,11 @@ export default function AssinaturaPage() {
           <p className="mt-1 text-sm text-muted">Acesso liberado até {day(billing.current_period_end!)}. Depois disso, a agenda pública pausa.</p>
         )}
         {status === "past_due" && (
-          <p className="mt-2 text-sm text-red-400">A última cobrança falhou. Assine de novo abaixo para voltar a receber agendamentos.</p>
+          <p className="mt-2 text-sm text-red-400">
+            {billing.subscription_active && billing.past_due_until
+              ? `A última cobrança falhou. O link de agendamento continua no ar até ${day(billing.past_due_until)}. Assine de novo abaixo até lá para nada parar.`
+              : "A última cobrança falhou e o link de agendamento pausou. Assine de novo abaixo para voltar a receber agendamentos."}
+          </p>
         )}
         {billing.pending_plan && (
           <p className="mt-3 flex items-center gap-2 rounded-xl border border-card-border px-3 py-2 text-sm" role="status" aria-live="polite">

@@ -51,13 +51,13 @@ services:
       retries: 30
       start_period: 40s
 
-  # Lembra os clientes 24 horas antes do horário. Roda a cada 15 minutos.
+  # Lembra os clientes 24 horas antes do horário e avisa o dono sobre o plano. Roda a cada 15 minutos.
   reminders:
     build:
       context: ./api
       dockerfile: Dockerfile.dev
     environment: *api-env
-    command: ["bash", "-lc", "while true; do bundle exec rails reminders:send; sleep 900; done"]
+    command: ["bash", "-lc", "while true; do bundle exec rails reminders:send billing:notify; sleep 900; done"]
     depends_on:
       api:
         condition: service_healthy

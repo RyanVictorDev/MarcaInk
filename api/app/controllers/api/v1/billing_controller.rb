@@ -69,6 +69,7 @@ module Api
           subscription_active: s.subscription_active?,
           trial_ends_at: s.trial_ends_at,
           current_period_end: s.current_period_end,
+          past_due_until: s.past_due_deadline,
           paid: s.abacate_subscription_id.present?,
           provider: AbacatePay::Client.configured? ? "abacatepay" : "mock"
         }

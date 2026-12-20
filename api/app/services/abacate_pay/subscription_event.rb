@@ -15,7 +15,7 @@ module AbacatePay
       case @type
       when "subscription.completed" then activate!
       when "subscription.renewed" then renew!
-      when "subscription.payment_failed" then mark_current!("past_due")
+      when "subscription.payment_failed" then payment_failed!
       when "subscription.cancelled" then cancel!
       else :ignored
       end
@@ -66,7 +66,8 @@ module AbacatePay
         subscription_status: "active",
         abacate_subscription_id: subscription_id || previous,
         current_period_end: 1.month.from_now.to_date,
-        trial_ends_at: nil
+        trial_ends_at: nil,
+        past_due_since: nil
       )
       :activated
     end
@@ -75,15 +76,16 @@ module AbacatePay
       return activate! if @studio.abacate_subscription_id.blank?
       return :ignored unless current?
 
-      @studio.update!(subscription_status: "active", current_period_end: 1.month.from_now.to_date)
+      @studio.update!(subscription_status: "active", current_period_end: 1.month.from_now.to_date, past_due_since: nil)
       :renewed
     end
 
-    def mark_current!(status)
+    # A primeira falha abre os dias de tolerância; novas tentativas que falham não reiniciam a conta.
+    def payment_failed!
       return :ignored unless current?
 
-      @studio.update!(subscription_status: status)
-      status.to_sym
+      @studio.update!(subscription_status: "past_due", past_due_since: @studio.past_due_since || Time.current)
+      :past_due
     end
 
     # A troca de plano cancela a assinatura antiga; esse cancelamento não

@@ -6,6 +6,8 @@ import { useStaff } from "@/components/staff-context";
 import { cn } from "@/lib/utils";
 
 const WARN_DAYS = 3;
+// Igual a Studio::PAST_DUE_GRACE_DAYS na API.
+const PAST_DUE_GRACE_DAYS = 7;
 
 function daysUntil(iso: string) {
   return Math.ceil((new Date(iso).getTime() - Date.now()) / 86_400_000);
@@ -27,6 +29,10 @@ export function PlanBanner() {
         : studio.subscription_status === "past_due"
           ? "A última cobrança não passou e o link de agendamento está pausado. Atualize o pagamento para voltar a receber horários."
           : "Seu plano terminou e o link de agendamento está pausado. Renove para os clientes voltarem a marcar.";
+  } else if (studio.subscription_status === "past_due" && studio.past_due_since) {
+    const until = new Date(new Date(studio.past_due_since).getTime() + PAST_DUE_GRACE_DAYS * 86_400_000);
+    tone = "warn";
+    text = `A última cobrança não passou. O link de agendamento continua no ar até ${until.toLocaleDateString("pt-BR")}. Atualize o pagamento até lá para nada parar.`;
   } else if (studio.subscription_status === "trialing" && studio.trial_ends_at) {
     const days = daysUntil(studio.trial_ends_at);
     if (days <= WARN_DAYS) {
