@@ -41,6 +41,17 @@ class PublicBookingTest < ActionDispatch::IntegrationTest
     assert_equal 1, @studio.appointments.count
   end
 
+  test "guarda o local do corpo e o tamanho da tattoo" do
+    book(local_time(@studio, @day, 15), tattoo_placement: "antebraco", tattoo_size: "media")
+    assert_response :created
+    appointment = @studio.appointments.last
+    assert_equal "antebraco", appointment.tattoo_placement
+    assert_equal "media", appointment.tattoo_size
+
+    book(local_time(@studio, @day, 16), customer_name: "Joana Souza", tattoo_placement: "joelho-de-marte")
+    assert_response :unprocessable_entity
+  end
+
   test "recusa horário fora do funcionamento" do
     book(local_time(@studio, @day, 20))
     assert_response :conflict

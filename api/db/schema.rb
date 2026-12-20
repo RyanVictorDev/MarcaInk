@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_20_200000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_20_210000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -42,6 +42,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_200000) do
     t.integer "price_cents"
     t.boolean "price_confirmed", default: false, null: false
     t.datetime "reminder_sent_at"
+    t.string "tattoo_placement"
+    t.string "tattoo_size"
     t.index ["artist_id", "starts_at"], name: "index_appointments_on_artist_id_and_starts_at"
     t.index ["artist_id"], name: "index_appointments_on_artist_id"
     t.index ["cancel_token"], name: "index_appointments_on_cancel_token", unique: true

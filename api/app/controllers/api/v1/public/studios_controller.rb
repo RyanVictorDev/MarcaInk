@@ -150,7 +150,7 @@ module Api
         end
 
         def booking_params
-          params.require(:booking).permit(:artist_id, :service_id, :starts_at, :customer_name, :customer_email, :customer_phone, :notes)
+          params.require(:booking).permit(:artist_id, :service_id, :starts_at, :customer_name, :customer_email, :customer_phone, :notes, :tattoo_placement, :tattoo_size)
         end
 
         def service_json(s)

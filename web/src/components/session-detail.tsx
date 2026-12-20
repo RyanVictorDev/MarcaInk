@@ -8,6 +8,7 @@ import { useToast } from "@/components/ui/toast";
 import { api } from "@/lib/api";
 import { getToken } from "@/lib/auth-store";
 import { whatsappUrl } from "@/lib/calendar";
+import { placementLabel, sizeLabel } from "@/lib/tattoo";
 import { useStaff } from "@/components/staff-context";
 import { displayPhone, parsePriceToCents } from "@/lib/validators";
 import { cn, formatBrl, formatDateTime, PAYMENT_LABELS, sessionPriceLabel, statusLabel } from "@/lib/utils";
@@ -49,6 +50,8 @@ type Detail = {
   price_cents: number | null;
   price_confirmed: boolean;
   reminder_sent_at: string | null;
+  tattoo_placement: string | null;
+  tattoo_size: string | null;
   paid_cents: number;
   service: { name: string };
   artist: { name: string };
@@ -358,6 +361,16 @@ export function SessionDetail({ id, role, onChanged }: { id: number; role: strin
           <div className="flex items-baseline justify-between gap-3">
             <span className="text-muted">E-mail</span>
             <a className="truncate text-accent hover:underline" href={`mailto:${appointment.customer_email}`}>{appointment.customer_email}</a>
+          </div>
+        )}
+        {(appointment.tattoo_placement || appointment.tattoo_size) && (
+          <div className="flex flex-wrap gap-x-4 gap-y-1 border-t border-card-border pt-2 text-sm">
+            {placementLabel(appointment.tattoo_placement) && (
+              <span><span className="text-muted">Local:</span> {placementLabel(appointment.tattoo_placement)}</span>
+            )}
+            {sizeLabel(appointment.tattoo_size) && (
+              <span><span className="text-muted">Tamanho:</span> {sizeLabel(appointment.tattoo_size)}</span>
+            )}
           </div>
         )}
         {appointment.notes && <p className="whitespace-pre-wrap border-t border-card-border pt-2 text-foreground">{appointment.notes}</p>}

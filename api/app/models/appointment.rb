@@ -1,4 +1,7 @@
 class Appointment < ApplicationRecord
+  # O cliente conta onde e de que tamanho quer a tattoo ao marcar; ajuda o tatuador a orçar.
+  TATTOO_PLACEMENTS = %w[braco antebraco mao perna panturrilha costas peito costela pescoco outro].freeze
+  TATTOO_SIZES = %w[pequena media grande fechamento].freeze
   belongs_to :studio
   belongs_to :artist, class_name: "User"
   belongs_to :service
@@ -16,6 +19,8 @@ class Appointment < ApplicationRecord
   validates :status, inclusion: { in: %w[pending confirmed completed cancelled no_show] }
   validates :source, inclusion: { in: %w[public manual encaixe] }
   validates :price_cents, numericality: { only_integer: true, greater_than_or_equal_to: 0, less_than: 10_000_000 }, allow_nil: true
+  validates :tattoo_placement, inclusion: { in: TATTOO_PLACEMENTS }, allow_blank: true
+  validates :tattoo_size, inclusion: { in: TATTOO_SIZES }, allow_blank: true
   validate :customer_contact, on: :create
 
   scope :upcoming, -> { where(status: %w[pending confirmed]).where("starts_at >= ?", Time.current) }
