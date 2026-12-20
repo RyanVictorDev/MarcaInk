@@ -19,7 +19,7 @@ services:
     build:
       context: ./api
       dockerfile: Dockerfile.dev
-    environment:
+    environment: &api-env
       DB_HOST: db
       DB_USERNAME: ${POSTGRES_USER}
       DB_PASSWORD: ${POSTGRES_PASSWORD}
@@ -36,6 +36,9 @@ services:
       MAIL_FROM: ${MAIL_FROM:-}
       ABACATEPAY_API_KEY: ${ABACATEPAY_API_KEY:-}
       ABACATEPAY_WEBHOOK_SECRET: ${ABACATEPAY_WEBHOOK_SECRET:-}
+      WHATSAPP_TOKEN: ${WHATSAPP_TOKEN:-}
+      WHATSAPP_PHONE_NUMBER_ID: ${WHATSAPP_PHONE_NUMBER_ID:-}
+      WHATSAPP_REMINDER_TEMPLATE: ${WHATSAPP_REMINDER_TEMPLATE:-}
     ports:
       - "${API_PORT:-3041}:3041"
     depends_on:
@@ -47,6 +50,18 @@ services:
       timeout: 5s
       retries: 30
       start_period: 40s
+
+  # Lembra os clientes 24 horas antes do horário. Roda a cada 15 minutos.
+  reminders:
+    build:
+      context: ./api
+      dockerfile: Dockerfile.dev
+    environment: *api-env
+    command: ["bash", "-lc", "while true; do bundle exec rails reminders:send; sleep 900; done"]
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
 
   web:
     build:

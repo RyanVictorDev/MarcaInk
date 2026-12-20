@@ -7,6 +7,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import { api } from "@/lib/api";
 import { getToken } from "@/lib/auth-store";
+import { whatsappUrl } from "@/lib/calendar";
+import { useStaff } from "@/components/staff-context";
 import { displayPhone, parsePriceToCents } from "@/lib/validators";
 import { cn, formatBrl, formatDateTime, PAYMENT_LABELS, sessionPriceLabel, statusLabel } from "@/lib/utils";
 
@@ -46,6 +48,7 @@ type Detail = {
   notes: string | null;
   price_cents: number | null;
   price_confirmed: boolean;
+  reminder_sent_at: string | null;
   paid_cents: number;
   service: { name: string };
   artist: { name: string };
@@ -57,6 +60,12 @@ function clock(iso: string) {
   return new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
 }
 
+function reminderText(appointment: Detail, studioName: string) {
+  const firstName = appointment.customer_name.split(" ")[0];
+  const day = new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "2-digit", month: "2-digit" }).format(new Date(appointment.starts_at));
+  return `Oi, ${firstName}! Passando pra lembrar do seu horário no ${studioName}: ${appointment.service.name}, ${day} às ${clock(appointment.starts_at)}. Se não puder vir, me avisa por aqui que eu libero o horário pra outra pessoa.`;
+}
+
 function sourceLabel(source: string) {
   if (source === "encaixe") return "Encaixe";
   if (source === "manual") return "Lançado pela equipe";
@@ -65,6 +74,7 @@ function sourceLabel(source: string) {
 
 export function SessionDetail({ id, role, onChanged }: { id: number; role: string; onChanged: () => void }) {
   const toast = useToast();
+  const { studio } = useStaff();
   const [appointment, setAppointment] = useState<Detail | null>(null);
   const [price, setPrice] = useState("");
   const [amount, setAmount] = useState("");
@@ -329,6 +339,21 @@ export function SessionDetail({ id, role, onChanged }: { id: number; role: strin
           <span className="text-muted">WhatsApp</span>
           <a className="text-accent hover:underline" href={`https://wa.me/55${appointment.customer_phone.replace(/\D/g, "")}`}>{displayPhone(appointment.customer_phone)}</a>
         </div>
+        {(appointment.status === "confirmed" || appointment.status === "pending") && new Date(appointment.starts_at) > new Date() && (
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-xs text-muted">
+              {appointment.reminder_sent_at ? `Lembrete enviado ${formatDateTime(appointment.reminder_sent_at)}` : "Lembrete do horário"}
+            </span>
+            <a
+              className="shrink-0 rounded-lg border border-accent/40 px-2.5 py-1 text-xs font-medium text-accent hover:bg-accent/10"
+              href={whatsappUrl(appointment.customer_phone, reminderText(appointment, studio.name))}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Lembrar no WhatsApp
+            </a>
+          </div>
+        )}
         {appointment.customer_email && (
           <div className="flex items-baseline justify-between gap-3">
             <span className="text-muted">E-mail</span>

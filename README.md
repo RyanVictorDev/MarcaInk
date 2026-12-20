@@ -74,6 +74,14 @@ Com `SMTP_ADDRESS` preenchido, a API manda o link de "esqueci minha senha" e a c
 
 `ALLOW_PASSWORD_RESET_PREVIEW=1` mostra o link de redefinição na própria tela quando não há SMTP. Serve só para testar na sua máquina: com isso ligado, quem souber o e-mail troca a senha da conta. Vem desligado e é ignorado em produção.
 
+## Lembrete do horário
+
+Um dia antes da sessão, o cliente recebe um lembrete com o link de cancelamento. O lembrete sai por e-mail quando o SMTP está configurado e pelo WhatsApp quando a API oficial está configurada. Cada sessão recebe no máximo um lembrete, e quem marcou com menos de 3 horas de antecedência não recebe.
+
+- **Rodar:** `bin/rails reminders:send` manda os lembretes que estão na hora. No Docker Compose, o serviço `reminders` roda isso a cada 15 minutos. Num servidor sem Docker, agende o mesmo comando no cron a cada 15 minutos.
+- **WhatsApp:** usa a WhatsApp Cloud API, da Meta. Preencha `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` e `WHATSAPP_REMINDER_TEMPLATE` no `.env`. O modelo precisa estar aprovado na Meta, em português (`pt_BR`), com 5 variáveis no corpo: `{{1}}` nome do cliente, `{{2}}` nome do lugar, `{{3}}` serviço, `{{4}}` dia e `{{5}}` hora. Exemplo de texto: "Oi, {{1}}! Lembrete do seu horário no {{2}}: {{3}}, dia {{4}} às {{5}}. Se não puder vir, responda esta mensagem."
+- **Sem a API:** no detalhe da sessão, na agenda, o botão "Lembrar no WhatsApp" abre o WhatsApp do celular ou do computador com a mensagem pronta para o cliente.
+
 ## Segurança
 
 - Login, cadastro, redefinição de senha, horários públicos, agendamento e cancelamento têm limite de tentativas por IP.
