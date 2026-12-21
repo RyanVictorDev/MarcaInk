@@ -167,15 +167,16 @@ module Api
         if STATUSES.include?(params[:status])
           scope = scope.where(status: params[:status])
         elsif period == "upcoming"
-          # Em "Próximos", sessão cancelada ou falta não ocupa a agenda. Para
-          # ver essas, o filtro de status continua mostrando.
-          scope = scope.occupying
+          # Em "Hoje em diante", cancelada e falta não aparecem (não ocupam a
+          # agenda); o filtro de status continua mostrando. As já concluídas de
+          # hoje ficam, para o dia aparecer inteiro.
+          scope = scope.where.not(status: %w[cancelled no_show])
         end
         scope = scope.where(artist_id: params[:artist_id]) if current_user.manager? && params[:artist_id].present?
         scope = case period
         when "past" then scope.where(starts_at: ...Time.current)
         when "all" then scope
-        else scope.where(starts_at: Time.current..)
+        else scope.where(starts_at: start_of_today..)
         end
         scope = on_day(scope)
         query = params[:q].to_s.strip.first(80)
@@ -201,6 +202,10 @@ module Api
         Date.iso8601(raw)
       rescue Date::Error
         nil
+      end
+
+      def start_of_today
+        (ActiveSupport::TimeZone[current_studio.timezone] || Time.zone).now.beginning_of_day
       end
 
       def on_day(scope)

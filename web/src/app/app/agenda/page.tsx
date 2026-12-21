@@ -18,7 +18,7 @@ import { cn, formatDateTime, sessionPriceLabel, statusLabel } from "@/lib/utils"
 const STATUSES = ["confirmed", "completed", "cancelled", "no_show"] as const;
 
 const PERIODS = [
-  { id: "upcoming", label: "Próximos" },
+  { id: "upcoming", label: "Hoje em diante" },
   { id: "past", label: "Passados" },
   { id: "all", label: "Todos" },
 ] as const;
@@ -161,6 +161,8 @@ export default function AgendaPage() {
 
   function chooseStatus(next: string) {
     setStatus(next);
+    // Concluído e falta só existem no passado: olhar só "de hoje em diante" esconderia quase tudo.
+    if ((next === "completed" || next === "no_show") && period === "upcoming") setPeriod("all");
     setPage(1);
   }
 

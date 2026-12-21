@@ -105,4 +105,17 @@ class AppointmentsTest < ActionDispatch::IntegrationTest
     get "/api/v1/appointments", headers: auth_headers(@owner), params: { status: "cancelled" }
     assert_equal [ "cancelled" ], json["appointments"].map { |row| row["status"] }
   end
+
+  test "hoje em diante mostra o dia inteiro, inclusive a sessão já concluída" do
+    create_appointment(artist: @artist, hour: 10, status: "completed")
+    create_appointment(artist: @artist, hour: 15)
+    yesterday = @day - 1
+    @studio.appointments.create!(artist: @artist, service: @service, source: "manual", status: "completed",
+      customer_name: "Cliente Ontem", customer_phone: "11987654321", starts_at: local_time(@studio, yesterday, 10))
+
+    travel_to local_time(@studio, @day, 13) do
+      get "/api/v1/appointments", headers: auth_headers(@owner)
+      assert_equal %w[completed confirmed], json["appointments"].map { |row| row["status"] }
+    end
+  end
 end
