@@ -1,0 +1,10 @@
+Oi, <%= @owner.name.split.first %>!
+
+Hoje a baixa automática concluiu <%= @rows.size == 1 ? "1 sessão" : "#{@rows.size} sessões" %>. Confere se o valor e a forma de pagamento batem:
+
+<% @rows.each do |row| %><%= row[:time] %> · <%= row[:customer] %> · <%= row[:service] %> · <%= row[:value] %> (<%= row[:method] %>)
+<% end %>
+Total lançado: <%= @total %>
+
+Se alguém pagou diferente ou faltou, corrija no Caixa. Se estiver tudo certo, toque em "Está tudo certo" lá.
+Conferir no Caixa: <%= @cash_url %>

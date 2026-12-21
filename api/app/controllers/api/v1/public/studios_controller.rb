@@ -21,6 +21,7 @@ module Api
               phone: studio.phone,
               instagram: studio.instagram,
               cancellation_policy: studio.cancellation_policy,
+              no_show_fee_percent: studio.no_show_fee_percent,
               booking_enabled: studio.subscription_active?
             },
             services: studio.services.active.order(:name).map { |s| service_json(s) },
@@ -51,6 +52,17 @@ module Api
           service = studio.services.active.find(booking_params[:service_id])
           starts_at = parse_time(booking_params[:starts_at])
           return render json: { error: "Escolha um horário." }, status: :unprocessable_entity unless starts_at
+
+          # Cliente com multa em aberto acerta antes de marcar de novo pelo link.
+          phone = ContactValidation.normalize_phone(booking_params[:customer_phone])
+          open_fees = phone.present? ? studio.open_fees_for(phone, booking_params[:customer_email]).includes(:payments).to_a : []
+          if open_fees.any?
+            owed = open_fees.sum(&:open_fee_cents)
+            return render json: {
+              error: "Você tem uma multa de #{MoneyFormat.brl(owed)} por falta ou cancelamento em cima da hora. Pague para marcar de novo.",
+              fee: { amount_cents: owed, pix_key: studio.pix_key, phone: studio.phone }
+            }, status: :payment_required
+          end
 
           appointment = BookingService.create_public!(
             studio: studio,

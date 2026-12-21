@@ -40,6 +40,10 @@ module Api
           .group("appointments.customer_phone")
           .sum(:amount_cents)
 
+        fees = current_studio.appointments.with_open_fee
+          .where(customer_phone: rows.map(&:first)).includes(:payments)
+          .group_by(&:customer_phone).transform_values { |items| items.sum(&:open_fee_cents) }
+
         render json: {
           away_days: AWAY_DAYS,
           clients: rows.map do |phone, name, visits, last_visit_at, next_at, no_shows|
@@ -51,6 +55,7 @@ module Api
               next_at: next_at,
               no_shows: no_shows,
               paid_cents: paid[phone] || 0,
+              open_fee_cents: fees[phone] || 0,
               away: next_at.nil? && last_visit_at.present? && last_visit_at < now - AWAY_DAYS.days
             }
           end

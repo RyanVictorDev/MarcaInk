@@ -12,11 +12,13 @@ export class ApiError extends Error {
   status: number;
   fields?: Record<string, string[]>;
   overlaps?: Overlap[];
-  constructor(message: string, status: number, fields?: Record<string, string[]>, overlaps?: Overlap[]) {
+  data?: Record<string, unknown>;
+  constructor(message: string, status: number, fields?: Record<string, string[]>, overlaps?: Overlap[], data?: Record<string, unknown>) {
     super(message);
     this.status = status;
     this.fields = fields;
     this.overlaps = overlaps;
+    this.data = data;
   }
 }
 
@@ -36,7 +38,7 @@ export async function api<T>(
 
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new ApiError(data.error ?? "Erro na requisição", res.status, data.fields, data.overlaps);
+    throw new ApiError(data.error ?? "Erro na requisição", res.status, data.fields, data.overlaps, data);
   }
   return data as T;
 }
@@ -79,7 +81,7 @@ export type Slot = { starts_at: string; ends_at: string; label: string };
 export type BookedAppointment = { id: number; starts_at: string; ends_at: string; cancel_token: string; studio_name: string };
 
 export type PublicStudioResponse = {
-  studio: { name: string; slug: string; address?: string; phone?: string; instagram?: string; cancellation_policy?: string; booking_enabled: boolean };
+  studio: { name: string; slug: string; address?: string; phone?: string; instagram?: string; cancellation_policy?: string; no_show_fee_percent?: number; booking_enabled: boolean };
   services: { id: number; name: string; kind: string; duration_minutes: number; price_from_cents: number }[];
   artists: { id: number; name: string; color: string }[];
 };
@@ -107,6 +109,10 @@ export type Studio = {
   paused_artists?: string[];
   artist_limit?: number | null;
   cancellation_policy?: string;
+  auto_complete?: boolean;
+  auto_payment_method?: string | null;
+  no_show_fee_percent?: number;
+  pix_key?: string | null;
 };
 
 export type DashboardData = {

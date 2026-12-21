@@ -1,7 +1,11 @@
 module Api
   module V1
     class ReportsController < ApplicationController
+      include VisibleAppointments
+
       before_action :authenticate!
+      before_action :settle_finished_appointments
+      before_action :require_manager!, only: :review
 
       MAX_SPAN = 366
 
@@ -19,6 +23,9 @@ module Api
         grouped = rows.group_by(&:method).transform_values { |items| items.sum(&:amount_cents) }
 
         render json: {
+          auto_complete: studio.auto_complete,
+          auto_payment_method: studio.auto_payment_method,
+          to_review: rows.count { |payment| payment.automatic && payment.reviewed_at.nil? },
           from: from_day.iso8601,
           to: to_day.iso8601,
           on: from_day.iso8601,
@@ -27,6 +34,22 @@ module Api
           by_artist: by_artist(rows),
           entries: rows.map { |payment| entry_json(payment) }
         }
+      end
+
+      # "Está tudo certo": marca como conferidos os lançamentos automáticos do período.
+      def review
+        studio = current_studio
+        zone = ActiveSupport::TimeZone[studio.timezone] || Time.zone
+        from_day, to_day = parse_range(zone)
+        start_at = zone.local(from_day.year, from_day.month, from_day.day)
+        end_at = zone.local(to_day.year, to_day.month, to_day.day) + 1.day
+        count = Payment.where(studio_id: studio.id, automatic: true, reviewed_at: nil, paid_at: start_at...end_at)
+          .update_all(reviewed_at: Time.current, updated_at: Time.current)
+        if count.positive?
+          AuditLogger.record!(studio: studio, user: current_user, action: "payments.reviewed", subject: studio,
+            summary: "#{current_user.name} conferiu #{count} #{count == 1 ? "lançamento automático" : "lançamentos automáticos"}")
+        end
+        render json: { reviewed: count }
       end
 
       private
@@ -70,6 +93,8 @@ module Api
           amount_cents: payment.amount_cents,
           method: payment.method,
           note: payment.note,
+          automatic: payment.automatic,
+          reviewed: payment.reviewed_at.present?,
           appointment_id: appointment.id,
           customer_name: appointment.customer_name,
           service: appointment.service.name,

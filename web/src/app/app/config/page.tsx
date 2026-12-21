@@ -6,6 +6,7 @@ import { Card } from "@/components/ui/card";
 import { DatePicker } from "@/components/ui/date-picker";
 import { TimePicker } from "@/components/ui/time-picker";
 import { Field, TextField } from "@/components/ui/field";
+import { Select } from "@/components/ui/select";
 import { LoadingBlock, Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import { useStaff } from "@/components/staff-context";
@@ -34,7 +35,19 @@ type Studio = {
   cancellation_hours: number;
   buffer_minutes: number;
   min_booking_hours: number;
+  auto_complete?: boolean;
+  auto_payment_method?: string | null;
+  no_show_fee_percent?: number;
+  pix_key?: string | null;
 };
+
+const AUTO_PAYMENT_OPTIONS = [
+  { value: "", label: "Só marcar como concluído" },
+  { value: "pix", label: "Lançar como Pix" },
+  { value: "cash", label: "Lançar como dinheiro" },
+  { value: "credit", label: "Lançar como crédito" },
+  { value: "debit", label: "Lançar como débito" },
+];
 
 type Rules = { cancellation_hours: string; buffer_minutes: string; min_booking_hours: string };
 
@@ -69,7 +82,7 @@ const timeClass =
 
 export default function ConfigPage() {
   const toast = useToast();
-  const { role, studio: staffStudio } = useStaff();
+  const { role, studio: staffStudio, updateStudio } = useStaff();
   const [affected, setAffected] = useState<{ day: string; items: Affected[] } | null>(null);
   const readOnly = role === "artist";
   const [studio, setStudio] = useState<Studio | null>(null);
@@ -78,6 +91,10 @@ export default function ConfigPage() {
   const [address, setAddress] = useState("");
   const [instagram, setInstagram] = useState("");
   const [policy, setPolicy] = useState("");
+  const [autoComplete, setAutoComplete] = useState(false);
+  const [autoPayment, setAutoPayment] = useState("");
+  const [feePercent, setFeePercent] = useState("0");
+  const [pixKey, setPixKey] = useState("");
   const [rules, setRules] = useState<Rules>({ cancellation_hours: "", buffer_minutes: "", min_booking_hours: "" });
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [hours, setHours] = useState<Hour[]>([]);
@@ -99,6 +116,10 @@ export default function ConfigPage() {
       setAddress(r.studio.address ?? "");
       setInstagram(r.studio.instagram ?? "");
       setPolicy(r.studio.cancellation_policy ?? "");
+      setAutoComplete(r.studio.auto_complete ?? false);
+      setAutoPayment(r.studio.auto_payment_method ?? "");
+      setFeePercent(String(r.studio.no_show_fee_percent ?? 0));
+      setPixKey(r.studio.pix_key ?? "");
       setRules({
         cancellation_hours: String(r.studio.cancellation_hours),
         buffer_minutes: String(r.studio.buffer_minutes),
@@ -134,6 +155,9 @@ export default function ConfigPage() {
         next[key] = `Use um número inteiro de 0 a ${RULE_LIMITS[key].max}.`;
       }
     });
+    const fee = Number(feePercent);
+    if (feePercent.trim() === "" || !Number.isInteger(fee) || fee < 0 || fee > 100) next.no_show_fee_percent = "Use um número inteiro de 0 a 100.";
+    if (pixKey.trim().length > 120) next.pix_key = "A chave Pix pode ter no máximo 120 caracteres.";
     setFieldErrors(next);
     if (Object.keys(next).length > 0) return;
 
@@ -151,10 +175,15 @@ export default function ConfigPage() {
             cancellation_hours: Number(rules.cancellation_hours),
             buffer_minutes: Number(rules.buffer_minutes),
             min_booking_hours: Number(rules.min_booking_hours),
+            auto_complete: autoComplete,
+            auto_payment_method: autoPayment || null,
+            no_show_fee_percent: fee,
+            pix_key: pixKey.trim(),
           },
         }),
       });
       setStudio(updated.studio);
+      updateStudio({ auto_complete: updated.studio.auto_complete, auto_payment_method: updated.studio.auto_payment_method, no_show_fee_percent: updated.studio.no_show_fee_percent, pix_key: updated.studio.pix_key, name: updated.studio.name });
       setPhone(displayPhone(updated.studio.phone));
       toast.success("Dados do estúdio salvos");
     } catch (err) {
@@ -341,6 +370,58 @@ export default function ConfigPage() {
               maxLength={800}
               onChange={(e) => setPolicy(e.target.value)}
             />
+            <fieldset className="space-y-4 rounded-xl border border-card-border p-4">
+              <legend className="px-1 text-sm font-medium text-foreground">Baixa e faltas</legend>
+              <label className="flex cursor-pointer items-start gap-3 text-sm">
+                <input
+                  type="checkbox"
+                  className="mt-0.5 h-4 w-4 accent-[var(--accent)]"
+                  checked={autoComplete}
+                  onChange={(e) => {
+                    setAutoComplete(e.target.checked);
+                    if (e.target.checked && !autoPayment) setAutoPayment("pix");
+                  }}
+                />
+                <span>
+                  <span className="block font-medium">Dar baixa sozinho</span>
+                  <span className="block text-xs text-muted">
+                    Desligada por padrão. Ligando, 15 minutos depois do fim o horário confirmado vira Concluído e você só marca quem faltou ou cancelou.
+                  </span>
+                </span>
+              </label>
+              {autoComplete && (
+                <div className="space-y-1.5">
+                  <p className="text-sm font-medium">Na baixa automática</p>
+                  <Select value={autoPayment} options={AUTO_PAYMENT_OPTIONS} onChange={setAutoPayment} />
+                  <p className="text-xs text-muted">Lançando, o valor da sessão já entra no Caixa. Dá para corrigir depois na sessão.</p>
+                  <p className="rounded-lg border border-accent/40 bg-accent/5 px-3 py-2 text-xs text-foreground">
+                    Ligada: todo dia às 21h você recebe um e-mail com as baixas automáticas do dia para conferir valores e formas de pagamento.
+                    No Caixa, elas aparecem como &quot;Automático · conferir&quot; até você confirmar.
+                  </p>
+                </div>
+              )}
+              <Field
+                label="Multa por falta (% do valor)"
+                name="no_show_fee_percent"
+                type="number"
+                inputMode="numeric"
+                min={0}
+                max={100}
+                value={feePercent}
+                error={fieldErrors.no_show_fee_percent}
+                hint="0 desliga. Quem faltar fica com a multa e só marca de novo pelo link depois de pagar. Cancelamento em cima da hora: você escolhe cobrar na sessão."
+                onChange={(e) => setFeePercent(e.target.value)}
+              />
+              <Field
+                label="Chave Pix para a multa"
+                name="pix_key"
+                value={pixKey}
+                error={fieldErrors.pix_key}
+                placeholder="CPF, CNPJ, e-mail, celular ou chave aleatória"
+                hint="Aparece para o cliente quando ele tentar marcar com multa em aberto."
+                onChange={(e) => setPixKey(e.target.value)}
+              />
+            </fieldset>
             <Button type="submit">Salvar dados</Button>
           </form>
         </Card>}

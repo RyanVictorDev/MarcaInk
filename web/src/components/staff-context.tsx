@@ -15,7 +15,9 @@ type StaffState = {
   role: StaffRole;
 };
 
-const StaffContext = createContext<StaffState | null>(null);
+type StaffContextValue = StaffState & { updateStudio: (patch: Partial<Studio>) => void };
+
+const StaffContext = createContext<StaffContextValue | null>(null);
 
 export function StaffProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
@@ -79,7 +81,11 @@ export function StaffProvider({ children }: { children: ReactNode }) {
     return <ShellSkeleton />;
   }
 
-  return <StaffContext.Provider value={state}>{children}</StaffContext.Provider>;
+  const value: StaffContextValue = {
+    ...state,
+    updateStudio: (patch) => setState((current) => (current ? { ...current, studio: { ...current.studio, ...patch } } : current)),
+  };
+  return <StaffContext.Provider value={value}>{children}</StaffContext.Provider>;
 }
 
 export function useStaff() {

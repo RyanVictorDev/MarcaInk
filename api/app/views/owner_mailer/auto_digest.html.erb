@@ -1,0 +1,14 @@
+<p>Oi, <%= @owner.name.split.first %>!</p>
+<p>Hoje a baixa automática concluiu <%= @rows.size == 1 ? "1 sessão" : "#{@rows.size} sessões" %>. Confere se o valor e a forma de pagamento batem:</p>
+<table cellpadding="6" style="border-collapse:collapse">
+<% @rows.each do |row| %>
+  <tr style="border-top:1px solid #ddd">
+    <td><%= row[:time] %></td>
+    <td><%= row[:customer] %><br><small><%= row[:service] %></small></td>
+    <td style="text-align:right"><strong><%= row[:value] %></strong><br><small><%= row[:method] %></small></td>
+  </tr>
+<% end %>
+</table>
+<p>Total lançado: <strong><%= @total %></strong></p>
+<p>Se alguém pagou diferente ou faltou, corrija no Caixa. Se estiver tudo certo, toque em "Está tudo certo" lá.</p>
+<p><a href="<%= @cash_url %>">Conferir no Caixa</a></p>

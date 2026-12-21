@@ -1,6 +1,6 @@
 # JSON de uma sessão para o painel. Usado pela agenda e pelos pagamentos.
 class AppointmentSerializer
-  FIELDS = %i[id starts_at ends_at status source customer_name customer_email customer_phone notes cancel_token price_cents price_confirmed reminder_sent_at tattoo_placement tattoo_size].freeze
+  FIELDS = %i[id starts_at ends_at status source customer_name customer_email customer_phone notes cancel_token price_cents price_confirmed reminder_sent_at tattoo_placement tattoo_size auto_completed_at fee_cents].freeze
 
   def self.call(appointment, detail: false)
     new(appointment).as_json(detail: detail)
@@ -19,7 +19,8 @@ class AppointmentSerializer
         duration_minutes: @appointment.service.duration_minutes,
         price_from_cents: @appointment.service.price_from_cents
       },
-      paid_cents: paid_cents
+      paid_cents: paid_cents,
+      open_fee_cents: @appointment.open_fee_cents
     )
     return json unless detail
 
@@ -40,6 +41,7 @@ class AppointmentSerializer
         amount_cents: payment.amount_cents,
         method: payment.method,
         note: payment.note,
+        automatic: payment.automatic,
         paid_at: payment.paid_at,
         recorded_by: payment.user&.name
       }

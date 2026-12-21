@@ -17,10 +17,14 @@ class Studio < ApplicationRecord
   validates :cancellation_hours, numericality: { only_integer: true, greater_than_or_equal_to: 0, less_than_or_equal_to: 720 }
   validates :buffer_minutes, numericality: { only_integer: true, greater_than_or_equal_to: 0, less_than_or_equal_to: 240 }
   validates :min_booking_hours, numericality: { only_integer: true, greater_than_or_equal_to: 0, less_than_or_equal_to: 720 }
+  validates :no_show_fee_percent, numericality: { only_integer: true, greater_than_or_equal_to: 0, less_than_or_equal_to: 100 }
+  validates :auto_payment_method, inclusion: { in: Payment::METHODS, message: "não é uma forma de pagamento válida" }, allow_nil: true
+  validates :pix_key, length: { maximum: 120 }, allow_blank: true
   validate { errors.add(:timezone, "não é um fuso válido") unless ActiveSupport::TimeZone[timezone.to_s] }
   validate :studio_details
 
   before_validation :normalize_slug
+  before_validation { self.pix_key = pix_key.to_s.strip.presence; self.auto_payment_method = auto_payment_method.presence }
 
   PLANS = %w[solo studio pro].freeze
 
@@ -30,6 +34,21 @@ class Studio < ApplicationRecord
   RENEWAL_GRACE_DAYS = 5
   # Depois de uma cobrança que falhou, o link segue no ar por esses dias enquanto o dono resolve.
   PAST_DUE_GRACE_DAYS = 7
+
+  # Valor da multa por falta para um atendimento (nil quando não há multa).
+  def no_show_fee_for(price_cents)
+    return nil if no_show_fee_percent.to_i.zero? || price_cents.to_i.zero?
+
+    (price_cents * no_show_fee_percent / 100.0).round
+  end
+
+  # Multas em aberto de um cliente: pelo WhatsApp ou pelo e-mail que ele digitou.
+  def open_fees_for(phone, email = nil)
+    scope = appointments.with_open_fee
+    email = email.to_s.strip.downcase.presence
+    scope = email ? scope.where("customer_phone = ? OR LOWER(customer_email) = ?", phone, email) : scope.where(customer_phone: phone)
+    scope.order(:starts_at)
+  end
 
   def subscription_active?
     case subscription_status

@@ -19,6 +19,7 @@ const steps = ["Serviço", "Artista", "Horário", "Seus dados"] as const;
 
 type Customer = { name: string; email: string; phone: string; notes: string; placement: string; size: string };
 type FieldKey = Exclude<keyof Customer, "placement" | "size"> | "consent";
+type FeeDue = { amount_cents: number; pix_key?: string | null; phone?: string | null };
 
 const emptyCustomer: Customer = { name: "", email: "", phone: "", notes: "", placement: "", size: "" };
 
@@ -57,6 +58,7 @@ export default function PublicBookingPage() {
   const [booked, setBooked] = useState<BookedAppointment | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [consent, setConsent] = useState(false);
+  const [feeDue, setFeeDue] = useState<FeeDue | null>(null);
   const [customer, setCustomer] = useState<Customer>(emptyCustomer);
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<FieldKey, string>>>({});
   const [touched, setTouched] = useState<Partial<Record<FieldKey, boolean>>>({});
@@ -141,6 +143,7 @@ export default function PublicBookingPage() {
     if (Object.values(next).some(Boolean) || !serviceId || !artistId || !startsAt || submitting) return;
 
     setError("");
+    setFeeDue(null);
     setSubmitting(true);
     try {
       const result = await publicApi.book(slug, {
@@ -156,7 +159,10 @@ export default function PublicBookingPage() {
       });
       setBooked(result.appointment);
     } catch (e) {
-      if (e instanceof ApiError && e.status === 409) {
+      if (e instanceof ApiError && e.status === 402 && e.data?.fee) {
+        setFeeDue(e.data.fee as FeeDue);
+        setError(e.message);
+      } else if (e instanceof ApiError && e.status === 409) {
         // Outra pessoa pegou o horário segundos antes. Volta para a escolha
         // com a lista atualizada e mantém os dados já digitados.
         setSlotNotice("Alguém acabou de reservar esse horário. Escolha outro; seus dados continuam preenchidos.");
@@ -589,7 +595,39 @@ export default function PublicBookingPage() {
                 )}
               </div>
               <p className="text-xs text-muted">{data.studio.cancellation_policy}</p>
-              {error && <p className="text-sm text-danger">{error}</p>}
+              {(data.studio.no_show_fee_percent ?? 0) > 0 && (
+                <p className="text-xs text-muted">
+                  Falta sem aviso gera multa de {data.studio.no_show_fee_percent}% do valor, paga antes do próximo agendamento.
+                </p>
+              )}
+              {feeDue ? (
+                <div role="alert" className="space-y-2 rounded-xl border border-danger/40 bg-danger/5 p-3 text-sm">
+                  <p className="font-medium text-foreground">Ficou uma multa de {formatMoney(feeDue.amount_cents)} em aberto</p>
+                  <p className="text-muted">É de uma falta ou cancelamento em cima da hora. Assim que o estúdio confirmar o pagamento, você marca normalmente.</p>
+                  {feeDue.pix_key && (
+                    <div className="flex items-center justify-between gap-2 rounded-lg border border-card-border px-3 py-2">
+                      <span className="min-w-0 truncate">
+                        Pix: <span className="font-medium text-foreground">{feeDue.pix_key}</span>
+                      </span>
+                      <button type="button" className="shrink-0 text-xs font-medium text-accent" onClick={() => navigator.clipboard?.writeText(feeDue.pix_key ?? "")}>
+                        Copiar
+                      </button>
+                    </div>
+                  )}
+                  {data.studio.phone && (
+                    <a
+                      className="inline-flex items-center gap-1.5 text-xs font-medium text-accent"
+                      href={whatsappUrl(data.studio.phone, `Oi! Paguei a multa de ${formatMoney(feeDue.amount_cents)}. Segue o comprovante. Sou ${customer.name.trim()}.`)}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      <MessageCircle className="h-4 w-4" /> Mandar o comprovante no WhatsApp
+                    </a>
+                  )}
+                </div>
+              ) : (
+                error && <p className="text-sm text-danger">{error}</p>
+              )}
               <div className="flex gap-2">
                 <Button type="button" variant="ghost" onClick={() => setStep(2)}>
                   Voltar

@@ -3,5 +3,9 @@ namespace :reminders do
   task send: :environment do
     sent = AppointmentReminder.run
     puts "Lembretes enviados: #{sent}"
+    done = AutoCompletion.run
+    puts "Baixas automáticas: #{done}"
+    digests = AutoCompletionDigest.run
+    puts "E-mails de conferência: #{digests}"
   end
 end

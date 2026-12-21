@@ -49,6 +49,7 @@ module Api
         payment.amount_cents = positive_cents(payload[:amount_cents])
         payment.method = method
         payment.note = payload[:note]
+        payment.reviewed_at = Time.current if payment.automatic
         shift_day(payment, payload[:paid_on]) if payload.key?(:paid_on)
         payment.save!
         AuditLogger.record!(

@@ -1,7 +1,10 @@
 module Api
   module V1
     class DashboardController < ApplicationController
+      include VisibleAppointments
+
       before_action :authenticate!
+      before_action :settle_finished_appointments
 
       def show
         studio = current_studio
