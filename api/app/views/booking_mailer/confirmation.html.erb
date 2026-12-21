@@ -1,4 +1,4 @@
-<p>Oi, <%= @appointment.customer_name %>!</p>
+<p>Oi, <%= @appointment.customer_name.split.first %>!</p>
 <p>Seu horário no <strong><%= @studio.name %></strong> está confirmado.</p>
 <p>
   <%= @appointment.service.name %> com <%= @appointment.artist.name %><br>

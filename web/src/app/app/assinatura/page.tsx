@@ -181,7 +181,7 @@ export default function AssinaturaPage() {
                     <span className="rounded-full border border-card-border px-2 py-0.5 text-[11px]">Atual</span>
                   ) : (
                     plan.highlight && (
-                      <span className="rounded-full bg-accent-fill px-2 py-0.5 text-[11px] font-semibold text-on-accent">Mais escolhido</span>
+                      <span className="rounded-full bg-accent-fill px-2 py-0.5 text-[11px] font-semibold text-on-accent">Recomendado</span>
                     )
                   )}
                 </p>

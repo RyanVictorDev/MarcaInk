@@ -12,7 +12,8 @@ module Api
         render json: {
           artists: artists.map { |artist| artist_json(artist) },
           plan: current_studio.plan,
-          artist_limit: current_studio.artist_limit
+          artist_limit: current_studio.artist_limit,
+          trialing: current_studio.subscription_status == "trialing"
         }
       end
 

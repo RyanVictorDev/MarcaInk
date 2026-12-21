@@ -78,7 +78,7 @@ export default function HomePage() {
               <p className="flex items-center justify-between text-sm text-muted">
                 {plan.name}
                 {plan.highlight && (
-                  <span className="rounded-full bg-accent-fill px-2 py-0.5 text-[11px] font-semibold text-on-accent">Mais escolhido</span>
+                  <span className="rounded-full bg-accent-fill px-2 py-0.5 text-[11px] font-semibold text-on-accent">Recomendado</span>
                 )}
               </p>
               <p className="mt-2 text-3xl font-semibold">

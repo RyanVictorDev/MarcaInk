@@ -56,6 +56,17 @@ class AppointmentReminderTest < ActiveSupport::TestCase
     [ far, past, cancelled ].each { |appointment| assert_nil appointment.reload.reminder_sent_at }
   end
 
+  test "perto demais do horário, o lembrete pede para avisar em vez de mandar o link de cancelar" do
+    @studio.update!(cancellation_hours: 24, phone: "85988887777")
+    book(starts_at: @now + 5.hours)
+    AppointmentReminder.run(now: @now, whatsapp: FakeWhatsapp.new)
+
+    mail = ActionMailer::Base.deliveries.last
+    assert_match "é hoje", mail.subject
+    assert_match "avise pelo WhatsApp (85) 98888-7777", mail.text_part.body.to_s
+    refute_match "/cancelar/", mail.text_part.body.to_s
+  end
+
   test "não lembra duas vezes" do
     book(starts_at: @now + 5.hours)
 

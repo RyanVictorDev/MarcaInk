@@ -30,7 +30,10 @@ function artistNameError(value: string) {
   return null;
 }
 
-function planLimitCopy(plan: string, limit: number, count: number) {
+function planLimitCopy(plan: string, limit: number, count: number, trialing = false) {
+  if (trialing && plan === "solo") {
+    return `No teste grátis dá para cadastrar até ${limit} tatuadores. Para mais gente, escolha o plano Pro.`;
+  }
   const allowance = limit === 1 ? "1 tatuador" : `${limit} tatuadores`;
   const name = plan === "studio" ? "Studio" : "Solo";
   const nextPlan = plan === "studio" ? "Pro" : "Studio ou Pro";
@@ -57,6 +60,7 @@ export default function ArtistsPage() {
   const [artists, setArtists] = useState<Artist[]>([]);
   const [plan, setPlan] = useState("solo");
   const [artistLimit, setArtistLimit] = useState<number | null>(1);
+  const [trialing, setTrialing] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [formMode, setFormMode] = useState<"create" | "edit" | null>(null);
@@ -70,11 +74,12 @@ export default function ArtistsPage() {
   useEffect(() => {
     const token = getToken();
     if (!token) return;
-    api<{ artists: Artist[]; plan?: string; artist_limit?: number | null }>("/api/v1/artists", { token })
+    api<{ artists: Artist[]; plan?: string; artist_limit?: number | null; trialing?: boolean }>("/api/v1/artists", { token })
       .then((r) => {
         setArtists(r.artists);
         if (r.plan) setPlan(r.plan);
         if ("artist_limit" in r) setArtistLimit(r.artist_limit ?? null);
+        setTrialing(Boolean(r.trialing));
       })
       .catch((err) => setLoadError(err instanceof Error ? err.message : "Não foi possível carregar."))
       .finally(() => setLoading(false));
@@ -84,7 +89,7 @@ export default function ArtistsPage() {
 
   function openCreate() {
     if (atLimit && artistLimit !== null) {
-      toast.error(planLimitCopy(plan, artistLimit, artists.length));
+      toast.error(planLimitCopy(plan, artistLimit, artists.length, trialing));
       return;
     }
     setForm(emptyForm);
@@ -110,7 +115,7 @@ export default function ArtistsPage() {
     const token = getToken();
     if (!token || saving) return;
     if (!editingId && artistLimit !== null && artists.length >= artistLimit) {
-      toast.error(planLimitCopy(plan, artistLimit, artists.length));
+      toast.error(planLimitCopy(plan, artistLimit, artists.length, trialing));
       setFormMode(null);
       return;
     }
@@ -179,7 +184,7 @@ export default function ArtistsPage() {
           <p className="mt-1 text-sm text-muted">Quem aparece no link para o cliente escolher. Inclua alguém novo quando entrar na equipe.</p>
           {atLimit && artistLimit !== null && (
             <p className="mt-2 text-sm text-muted">
-              {planLimitCopy(plan, artistLimit, artists.length)}{" "}
+              {planLimitCopy(plan, artistLimit, artists.length, trialing)}{" "}
               {canAssign && (
               <Link href="/app/assinatura" className="text-accent hover:underline">
                 Ver planos
