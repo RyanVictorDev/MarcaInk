@@ -8,6 +8,7 @@ import { Card } from "@/components/ui/card";
 import { Field, TextField } from "@/components/ui/field";
 import Link from "next/link";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { MyBookings } from "@/components/my-bookings";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApiError, BookedAppointment, PublicStudioResponse, publicApi, Slot } from "@/lib/api";
 import { displayPhone, formatBrazilPhone, normalizePhone, validateBrazilPhone, validateEmail, validateNotes, validatePersonName } from "@/lib/validators";
@@ -24,9 +25,10 @@ type FeeDue = { amount_cents: number; pix_key?: string | null; phone?: string | 
 const emptyCustomer: Customer = { name: "", email: "", phone: "", notes: "", placement: "", size: "" };
 
 // O link é do estúdio: nada de menu do MarcaInk no topo, só o tema. A marca fica discreta no rodapé.
-function BookingTop() {
+function BookingTop({ slug, phone }: { slug?: string; phone?: string | null }) {
   return (
-    <div className="flex justify-end">
+    <div className="flex items-center justify-end gap-2">
+      {slug && <MyBookings slug={slug} phone={phone} />}
       <ThemeToggle />
     </div>
   );
@@ -204,7 +206,7 @@ export default function PublicBookingPage() {
   if (!data.studio.booking_enabled) {
     return (
       <div className="mx-auto min-h-screen max-w-2xl px-4 pb-16 pt-8">
-        <BookingTop />
+        <BookingTop slug={slug} phone={data.studio.phone} />
         <div className="stencil-in mt-2">
           <h1 className="text-3xl font-semibold">{data.studio.name}</h1>
           <p className="mt-4 text-muted">
@@ -296,7 +298,7 @@ export default function PublicBookingPage() {
 
   return (
     <div className="mx-auto min-h-screen max-w-2xl px-4 pb-16 pt-8">
-      <BookingTop />
+      <BookingTop slug={slug} phone={data.studio.phone} />
       <div className="stencil-in mt-2">
         <h1 className="text-3xl font-semibold">{data.studio.name}</h1>
         <div className="mt-2 flex flex-wrap gap-4 text-sm text-muted">

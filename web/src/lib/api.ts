@@ -59,6 +59,12 @@ export const publicApi = {
     }),
   cancellation: (token: string) =>
     api<{ appointment: CancellationInfo }>(`/api/v1/public/bookings/cancel/${encodeURIComponent(token)}`),
+  requestAccess: (slug: string, contact: string) =>
+    api<{ message: string }>(`${publicStudioPath(slug)}/access`, { method: "POST", body: JSON.stringify({ contact }) }),
+  verifyAccess: (slug: string, contact: string, code: string) =>
+    api<{ token: string }>(`${publicStudioPath(slug)}/access/verify`, { method: "POST", body: JSON.stringify({ contact, code }) }),
+  myAppointments: (slug: string, token: string) =>
+    api<MyAppointments>(`${publicStudioPath(slug)}/my-appointments`, { headers: { "X-Customer-Token": token } }),
   cancel: (token: string) =>
     api<{ message: string }>(`/api/v1/public/bookings/cancel/${encodeURIComponent(token)}`, { method: "POST" }),
 };
@@ -76,6 +82,18 @@ export type CancellationInfo = {
   cancellable: boolean;
   paid_cents: number;
 };
+
+export type MyAppointment = {
+  starts_at: string;
+  status: string;
+  service: string;
+  artist: string;
+  price_cents: number | null;
+  cancel_token: string;
+  cancellable: boolean;
+  open_fee_cents: number;
+};
+export type MyAppointments = { name: string | null; upcoming: MyAppointment[]; past: MyAppointment[]; open_fee_cents: number; pix_key: string | null };
 
 export type Slot = { starts_at: string; ends_at: string; label: string };
 export type BookedAppointment = { id: number; starts_at: string; ends_at: string; cancel_token: string; studio_name: string };

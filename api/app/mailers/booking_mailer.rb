@@ -31,6 +31,12 @@ class BookingMailer < ApplicationMailer
     mail(to: appointment.customer_email, subject: "Sua sessão mudou de horário · #{@studio.name}")
   end
 
+  def access_code(studio, email, code)
+    @studio = studio
+    @code = code
+    mail(to: email, subject: "Seu código: #{code} · #{studio.name}")
+  end
+
   def fee_charged(appointment)
     setup(appointment)
     @fee = MoneyFormat.brl(appointment.fee_cents)

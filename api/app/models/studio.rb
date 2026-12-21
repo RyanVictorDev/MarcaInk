@@ -8,6 +8,7 @@ class Studio < ApplicationRecord
   has_many :payments, dependent: :destroy
   has_many :audit_events, dependent: :delete_all
   has_many :notifications, dependent: :delete_all
+  has_many :customer_access_codes, dependent: :delete_all
 
   validates :name, :slug, presence: true
   validates :slug, uniqueness: { message: "já está em uso" },
