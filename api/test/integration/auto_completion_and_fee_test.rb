@@ -26,7 +26,7 @@ class AutoCompletionAndFeeTest < ActionDispatch::IntegrationTest
   end
 
   test "baixa automática conclui o que já passou e lança no caixa com a forma padrão" do
-    @studio.update!(auto_payment_method: "pix")
+    @studio.update!(auto_complete: true, auto_payment_method: "pix")
     done = appointment_at(10)
     later = appointment_at(16)
 
@@ -39,7 +39,12 @@ class AutoCompletionAndFeeTest < ActionDispatch::IntegrationTest
     assert_equal "confirmed", later.reload.status
   end
 
-  test "sem forma padrão, só marca como concluído; desligada, não mexe" do
+  test "vem desligada; sem forma padrão, só marca como concluído" do
+    untouched = appointment_at(10, day: @day - 1)
+    travel_to(local_time(@studio, @day - 1, 18)) { AutoCompletion.run }
+    assert_equal "confirmed", untouched.reload.status
+
+    @studio.update!(auto_complete: true)
     first = appointment_at(10)
     travel_to(local_time(@studio, @day, 12)) { AutoCompletion.run }
     assert_equal "completed", first.reload.status
@@ -52,6 +57,7 @@ class AutoCompletionAndFeeTest < ActionDispatch::IntegrationTest
   end
 
   test "a agenda já mostra a baixa sem tarefa agendada" do
+    @studio.update!(auto_complete: true)
     appointment = appointment_at(10)
     travel_to local_time(@studio, @day, 12) do
       get "/api/v1/appointments", headers: auth_headers(@owner), params: { period: "all" }
@@ -61,7 +67,7 @@ class AutoCompletionAndFeeTest < ActionDispatch::IntegrationTest
   end
 
   test "trocar a baixa automática para falta tira o valor do caixa e cobra a multa" do
-    @studio.update!(auto_payment_method: "pix", no_show_fee_percent: 20)
+    @studio.update!(auto_complete: true, auto_payment_method: "pix", no_show_fee_percent: 20)
     appointment = appointment_at(10)
     travel_to(local_time(@studio, @day, 12)) { AutoCompletion.run }
     assert_equal 1, appointment.payments.count
@@ -132,5 +138,41 @@ class AutoCompletionAndFeeTest < ActionDispatch::IntegrationTest
     assert_match "pix@estudio.com", body
     assert_match "(85) 98888-7777", body
     assert_equal "Multa por falta · Estúdio Teste", mail.subject
+  end
+
+  test "multa também pega quem volta com outro WhatsApp e o mesmo e-mail" do
+    appointment_at(10, status: "no_show", fee_cents: 60_00, customer_email: "lucas@email.com")
+    post "/api/v1/public/studios/#{@studio.slug}/book", as: :json, params: {
+      booking: {
+        artist_id: @owner.id, service_id: @service.id, starts_at: local_time(@studio, @day + 7, 14).iso8601,
+        customer_name: "Lucas Martins", customer_email: "Lucas@Email.com", customer_phone: "(11) 91234-5678"
+      }
+    }
+    assert_response :payment_required
+  end
+
+  test "e-mail do fim do dia lista as baixas e o caixa marca como conferido" do
+    @studio.update!(auto_complete: true, auto_payment_method: "pix")
+    appointment_at(10)
+    appointment_at(14)
+    ActionMailer::Base.deliveries.clear
+    ENV["SMTP_ADDRESS"] = "smtp.teste.com"
+
+    travel_to(local_time(@studio, @day, 20)) { assert_equal 0, AutoCompletionDigest.run }
+    travel_to(local_time(@studio, @day, 21, 5)) { assert_equal 1, AutoCompletionDigest.run }
+    travel_to(local_time(@studio, @day, 22)) { assert_equal 0, AutoCompletionDigest.run }
+    mail = ActionMailer::Base.deliveries.last
+    assert_equal [ @owner.email ], mail.to
+    assert_match "2 sessões", mail.text_part.body.to_s
+    assert_match "R$ 600,00", mail.text_part.body.to_s
+    ENV.delete("SMTP_ADDRESS")
+
+    get "/api/v1/report", headers: auth_headers(@owner), params: { on: @day.iso8601 }
+    assert json["auto_complete"]
+    assert_equal 2, json["to_review"]
+    post "/api/v1/report/review", headers: auth_headers(@owner), params: { on: @day.iso8601 }, as: :json
+    assert_equal 2, json["reviewed"]
+    get "/api/v1/report", headers: auth_headers(@owner), params: { on: @day.iso8601 }
+    assert_equal 0, json["to_review"]
   end
 end

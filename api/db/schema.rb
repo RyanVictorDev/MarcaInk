@@ -122,6 +122,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_120000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.boolean "automatic", default: false, null: false
+    t.datetime "reviewed_at"
     t.index ["appointment_id"], name: "index_payments_on_appointment_id"
     t.index ["studio_id", "paid_at"], name: "index_payments_on_studio_id_and_paid_at"
     t.index ["studio_id"], name: "index_payments_on_studio_id"
@@ -165,10 +166,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_120000) do
     t.date "current_period_end"
     t.datetime "past_due_since"
     t.jsonb "billing_notices", default: {}, null: false
-    t.boolean "auto_complete", default: true, null: false
+    t.boolean "auto_complete", default: false, null: false
     t.string "auto_payment_method"
     t.integer "no_show_fee_percent", default: 0, null: false
     t.string "pix_key"
+    t.date "auto_digest_sent_on"
     t.index ["abacate_checkout_id"], name: "index_studios_on_abacate_checkout_id", unique: true, where: "(abacate_checkout_id IS NOT NULL)"
     t.index ["abacate_subscription_id"], name: "index_studios_on_abacate_subscription_id", unique: true, where: "(abacate_subscription_id IS NOT NULL)"
     t.index ["slug"], name: "index_studios_on_slug", unique: true

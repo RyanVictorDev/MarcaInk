@@ -55,7 +55,7 @@ module Api
 
           # Cliente com multa em aberto acerta antes de marcar de novo pelo link.
           phone = ContactValidation.normalize_phone(booking_params[:customer_phone])
-          open_fees = phone.present? ? studio.open_fees_for(phone).includes(:payments).to_a : []
+          open_fees = phone.present? ? studio.open_fees_for(phone, booking_params[:customer_email]).includes(:payments).to_a : []
           if open_fees.any?
             owed = open_fees.sum(&:open_fee_cents)
             return render json: {

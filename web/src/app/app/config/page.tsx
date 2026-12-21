@@ -91,7 +91,7 @@ export default function ConfigPage() {
   const [address, setAddress] = useState("");
   const [instagram, setInstagram] = useState("");
   const [policy, setPolicy] = useState("");
-  const [autoComplete, setAutoComplete] = useState(true);
+  const [autoComplete, setAutoComplete] = useState(false);
   const [autoPayment, setAutoPayment] = useState("");
   const [feePercent, setFeePercent] = useState("0");
   const [pixKey, setPixKey] = useState("");
@@ -116,7 +116,7 @@ export default function ConfigPage() {
       setAddress(r.studio.address ?? "");
       setInstagram(r.studio.instagram ?? "");
       setPolicy(r.studio.cancellation_policy ?? "");
-      setAutoComplete(r.studio.auto_complete ?? true);
+      setAutoComplete(r.studio.auto_complete ?? false);
       setAutoPayment(r.studio.auto_payment_method ?? "");
       setFeePercent(String(r.studio.no_show_fee_percent ?? 0));
       setPixKey(r.studio.pix_key ?? "");
@@ -377,12 +377,15 @@ export default function ConfigPage() {
                   type="checkbox"
                   className="mt-0.5 h-4 w-4 accent-[var(--accent)]"
                   checked={autoComplete}
-                  onChange={(e) => setAutoComplete(e.target.checked)}
+                  onChange={(e) => {
+                    setAutoComplete(e.target.checked);
+                    if (e.target.checked && !autoPayment) setAutoPayment("pix");
+                  }}
                 />
                 <span>
                   <span className="block font-medium">Dar baixa sozinho</span>
                   <span className="block text-xs text-muted">
-                    15 minutos depois do fim, o horário confirmado vira Concluído. Você só marca quem faltou ou cancelou.
+                    Desligada por padrão. Ligando, 15 minutos depois do fim o horário confirmado vira Concluído e você só marca quem faltou ou cancelou.
                   </span>
                 </span>
               </label>
@@ -391,6 +394,10 @@ export default function ConfigPage() {
                   <p className="text-sm font-medium">Na baixa automática</p>
                   <Select value={autoPayment} options={AUTO_PAYMENT_OPTIONS} onChange={setAutoPayment} />
                   <p className="text-xs text-muted">Lançando, o valor da sessão já entra no Caixa. Dá para corrigir depois na sessão.</p>
+                  <p className="rounded-lg border border-accent/40 bg-accent/5 px-3 py-2 text-xs text-foreground">
+                    Ligada: todo dia às 21h você recebe um e-mail com as baixas automáticas do dia para conferir valores e formas de pagamento.
+                    No Caixa, elas aparecem como &quot;Automático · conferir&quot; até você confirmar.
+                  </p>
                 </div>
               )}
               <Field

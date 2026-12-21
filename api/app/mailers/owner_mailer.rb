@@ -45,6 +45,25 @@ class OwnerMailer < ApplicationMailer
     mail(to: owner.email, subject: "Parte da equipe saiu do link de agendamento", template_name: "billing")
   end
 
+  def auto_digest(owner, studio, appointments, day)
+    @owner = owner
+    @studio = studio
+    zone = ActiveSupport::TimeZone[studio.timezone] || Time.zone
+    @rows = appointments.map do |appointment|
+      automatic = appointment.payments.select(&:automatic)
+      {
+        time: appointment.starts_at.in_time_zone(zone).strftime("%H:%M"),
+        customer: appointment.customer_name,
+        service: appointment.service.name,
+        value: MoneyFormat.brl(automatic.sum(&:amount_cents)),
+        method: automatic.any? ? automatic.map { |payment| Payment.label(payment.method) }.uniq.join(", ") : "Sem lançamento"
+      }
+    end
+    @total = MoneyFormat.brl(appointments.sum { |appointment| appointment.payments.select(&:automatic).sum(&:amount_cents) })
+    @cash_url = "#{MailSettings.web_origin}/app/relatorio"
+    mail(to: owner.email, subject: "Confira as baixas automáticas de hoje (#{day.strftime("%d/%m")})")
+  end
+
   def billing(owner, studio, kind, date)
     copy = COPY.fetch(kind)
     @owner = owner

@@ -174,7 +174,7 @@ module Api
       def drop_automatic_payments(appointment, before)
         return unless before[:status] == "completed" && appointment.status != "completed"
 
-        appointment.payments.where(automatic: true).destroy_all
+        appointment.payments.where(automatic: true, reviewed_at: nil).destroy_all
       end
 
       # Quem marcou precisa saber quando o estúdio cancela ou muda o horário.

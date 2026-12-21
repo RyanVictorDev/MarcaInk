@@ -12,7 +12,9 @@ Rails.application.routes.draw do
       get "auth/me", to: "auth#me"
 
       resource :dashboard, only: [ :show ], controller: "dashboard"
-      resource :report, only: [ :show ], controller: "reports"
+      resource :report, only: [ :show ], controller: "reports" do
+        post :review
+      end
       resource :studio, only: [ :show, :update ]
       resource :schedule, only: [ :show, :update ], controller: "schedule"
       resources :closed_days, only: [ :create, :destroy ]

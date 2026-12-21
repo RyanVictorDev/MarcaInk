@@ -8,6 +8,7 @@ import { CountUp } from "@/components/count-up";
 import { Card } from "@/components/ui/card";
 import { DatePicker } from "@/components/ui/date-picker";
 import { LoadingBlock, Skeleton, SkeletonRows } from "@/components/ui/skeleton";
+import { useToast } from "@/components/ui/toast";
 import { api } from "@/lib/api";
 import { getToken } from "@/lib/auth-store";
 import { cn, formatBrl, PAYMENT_LABELS } from "@/lib/utils";
@@ -22,9 +23,14 @@ type Entry = {
   customer_name: string;
   service: string;
   artist: string;
+  automatic?: boolean;
+  reviewed?: boolean;
 };
 
 type Report = {
+  auto_complete?: boolean;
+  auto_payment_method?: string | null;
+  to_review?: number;
   from: string;
   to: string;
   on: string;
@@ -125,6 +131,9 @@ export default function ReportPage() {
   const [to, setTo] = useState(initial.to);
   const [report, setReport] = useState<Report | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
+  const [reloadKey, setReloadKey] = useState(0);
+  const [reviewing, setReviewing] = useState(false);
+  const toast = useToast();
   const preset = activePreset(from, to);
   const ranged = from !== to;
 
@@ -140,7 +149,22 @@ export default function ReportPage() {
     return () => {
       ignore = true;
     };
-  }, [from, to]);
+  }, [from, to, reloadKey]);
+
+  async function markReviewed() {
+    const token = getToken();
+    if (!token) return;
+    setReviewing(true);
+    try {
+      const result = await api<{ reviewed: number }>("/api/v1/report/review", { method: "POST", token, body: JSON.stringify({ from, to }) });
+      toast.success("Conferido", result.reviewed === 1 ? "1 lançamento automático confirmado." : `${result.reviewed} lançamentos automáticos confirmados.`);
+      setReloadKey((value) => value + 1);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Não foi possível confirmar.");
+    } finally {
+      setReviewing(false);
+    }
+  }
 
   function applyRange(nextFrom: string, nextTo: string) {
     const range = clampRange(nextFrom, nextTo);
@@ -217,6 +241,29 @@ export default function ReportPage() {
         </LoadingBlock>
       ) : (
         <>
+          {report.auto_complete && (
+            <Card className="flex flex-wrap items-center justify-between gap-3 border-accent/40 bg-accent/5">
+              <div className="min-w-0 text-sm">
+                <p className="font-medium text-foreground">Baixa automática ligada</p>
+                <p className="mt-0.5 text-muted">
+                  {report.auto_payment_method
+                    ? `Horário concluído sozinho entra aqui como ${PAYMENT_LABELS[report.auto_payment_method] ?? report.auto_payment_method}.`
+                    : "Horário passado vira concluído sozinho, sem lançar valor aqui."}{" "}
+                  Todo dia às 21h você recebe um e-mail para conferir. Se alguém pagou diferente, toque na entrada e corrija.
+                </p>
+              </div>
+              {(report.to_review ?? 0) > 0 && role !== "artist" && (
+                <button
+                  type="button"
+                  disabled={reviewing}
+                  onClick={markReviewed}
+                  className="shrink-0 rounded-xl bg-accent-fill px-3 py-2 text-sm font-medium text-on-accent disabled:opacity-40"
+                >
+                  Está tudo certo ({report.to_review})
+                </button>
+              )}
+            </Card>
+          )}
           <Card>
             <div className="grid gap-6 lg:grid-cols-[minmax(0,16rem)_minmax(0,1fr)] lg:items-end">
               <div>
@@ -320,6 +367,9 @@ export default function ReportPage() {
                       <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                         <span className="font-medium text-foreground">{entry.customer_name}</span>
                         <span className={cn("rounded-md border px-1.5 py-0.5 text-xs", methodTone(entry.method).chip)}>{PAYMENT_LABELS[entry.method] ?? entry.method}</span>
+                        {entry.automatic && !entry.reviewed && (
+                          <span className="rounded-md border border-amber-400/50 px-1.5 py-0.5 text-xs text-amber-300 light:text-amber-800">Automático · conferir</span>
+                        )}
                       </span>
                       <span className="mt-0.5 block truncate text-sm text-muted">
                         {entry.service}

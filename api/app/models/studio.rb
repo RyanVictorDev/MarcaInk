@@ -42,9 +42,12 @@ class Studio < ApplicationRecord
     (price_cents * no_show_fee_percent / 100.0).round
   end
 
-  # Multas em aberto de um cliente (pelo WhatsApp).
-  def open_fees_for(phone)
-    appointments.with_open_fee.where(customer_phone: phone).order(:starts_at)
+  # Multas em aberto de um cliente: pelo WhatsApp ou pelo e-mail que ele digitou.
+  def open_fees_for(phone, email = nil)
+    scope = appointments.with_open_fee
+    email = email.to_s.strip.downcase.presence
+    scope = email ? scope.where("customer_phone = ? OR LOWER(customer_email) = ?", phone, email) : scope.where(customer_phone: phone)
+    scope.order(:starts_at)
   end
 
   def subscription_active?
