@@ -46,7 +46,7 @@ export default function CancelBookingPage() {
 
   return (
     <div className="mx-auto min-h-screen max-w-lg px-4 pb-16 pt-8">
-      <div className="flex items-center justify-between gap-4">
+      <div className="sticky top-3 z-30 flex items-center justify-between gap-4 rounded-[22px] liquid liquid-bar px-4 py-2.5">
         <Logo />
         <ThemeToggle />
       </div>

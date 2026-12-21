@@ -16,7 +16,7 @@ import { getToken } from "@/lib/auth-store";
 import { validateEmail, validatePassword } from "@/lib/validators";
 import { cn } from "@/lib/utils";
 
-type Artist = { id: number; name: string; email: string; color: string; role: StaffRole; account_owner?: boolean; commission_percent?: number | null };
+type Artist = { id: number; name: string; email: string; color: string; role: StaffRole; account_owner?: boolean; commission_percent?: number | null; paused?: boolean };
 
 const COLORS = ["#f59e0b", "#e11d48", "#7c3aed", "#0284c7", "#059669", "#db2777", "#ca8a04", "#44403c"];
 
@@ -30,12 +30,15 @@ function artistNameError(value: string) {
   return null;
 }
 
-function planLimitCopy(plan: string, limit: number, count: number) {
+function planLimitCopy(plan: string, limit: number, count: number, trialing = false) {
+  if (trialing && plan === "solo") {
+    return `No teste grátis dá para cadastrar até ${limit} tatuadores. Para mais gente, escolha o plano Pro.`;
+  }
   const allowance = limit === 1 ? "1 tatuador" : `${limit} tatuadores`;
   const name = plan === "studio" ? "Studio" : "Solo";
   const nextPlan = plan === "studio" ? "Pro" : "Studio ou Pro";
   if (count > limit) {
-    return `O plano ${name} inclui ${allowance} e a equipe tem ${count}. Remova alguém ou mude para o ${nextPlan}.`;
+    return `O plano ${name} inclui ${allowance} no link e a equipe tem ${count}. Só ${limit === 1 ? "o primeiro cadastrado aparece" : `os ${limit} primeiros cadastrados aparecem`} para o cliente marcar; mude para o ${nextPlan} para todos voltarem.`;
   }
   if (limit === 1) {
     return `O plano ${name} já está com o tatuador. Para cadastrar outro, mude para o ${nextPlan}.`;
@@ -57,6 +60,7 @@ export default function ArtistsPage() {
   const [artists, setArtists] = useState<Artist[]>([]);
   const [plan, setPlan] = useState("solo");
   const [artistLimit, setArtistLimit] = useState<number | null>(1);
+  const [trialing, setTrialing] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [formMode, setFormMode] = useState<"create" | "edit" | null>(null);
@@ -70,11 +74,12 @@ export default function ArtistsPage() {
   useEffect(() => {
     const token = getToken();
     if (!token) return;
-    api<{ artists: Artist[]; plan?: string; artist_limit?: number | null }>("/api/v1/artists", { token })
+    api<{ artists: Artist[]; plan?: string; artist_limit?: number | null; trialing?: boolean }>("/api/v1/artists", { token })
       .then((r) => {
         setArtists(r.artists);
         if (r.plan) setPlan(r.plan);
         if ("artist_limit" in r) setArtistLimit(r.artist_limit ?? null);
+        setTrialing(Boolean(r.trialing));
       })
       .catch((err) => setLoadError(err instanceof Error ? err.message : "Não foi possível carregar."))
       .finally(() => setLoading(false));
@@ -84,7 +89,7 @@ export default function ArtistsPage() {
 
   function openCreate() {
     if (atLimit && artistLimit !== null) {
-      toast.error(planLimitCopy(plan, artistLimit, artists.length));
+      toast.error(planLimitCopy(plan, artistLimit, artists.length, trialing));
       return;
     }
     setForm(emptyForm);
@@ -110,7 +115,7 @@ export default function ArtistsPage() {
     const token = getToken();
     if (!token || saving) return;
     if (!editingId && artistLimit !== null && artists.length >= artistLimit) {
-      toast.error(planLimitCopy(plan, artistLimit, artists.length));
+      toast.error(planLimitCopy(plan, artistLimit, artists.length, trialing));
       setFormMode(null);
       return;
     }
@@ -179,7 +184,7 @@ export default function ArtistsPage() {
           <p className="mt-1 text-sm text-muted">Quem aparece no link para o cliente escolher. Inclua alguém novo quando entrar na equipe.</p>
           {atLimit && artistLimit !== null && (
             <p className="mt-2 text-sm text-muted">
-              {planLimitCopy(plan, artistLimit, artists.length)}{" "}
+              {planLimitCopy(plan, artistLimit, artists.length, trialing)}{" "}
               {canAssign && (
               <Link href="/app/assinatura" className="text-accent hover:underline">
                 Ver planos
@@ -229,6 +234,7 @@ export default function ArtistsPage() {
               {roleLabel(artist.role)}
               {artist.account_owner ? " · Sua conta" : ""}
               {canAssign && artist.commission_percent != null ? ` · Comissão ${artist.commission_percent}%` : ""}
+              {artist.paused ? " · Fora do link (limite do plano)" : ""}
             </p>
             <div className="mt-4 flex gap-2">
               {(canAssign || (artist.role === "artist" && !artist.account_owner)) && (
@@ -331,7 +337,7 @@ export default function ArtistsPage() {
       <Modal open={pendingDelete !== null} title="Excluir tatuador" onClose={() => { if (!deleting) setPendingDelete(null); }}>
         <p className="text-sm text-muted">
           {pendingDelete
-            ? `${pendingDelete.name} sai do link público. Horários já marcados com essa pessoa continuam na agenda.`
+            ? `${pendingDelete.name} sai do link público. Se ainda tiver cliente marcado com essa pessoa, passe para outra pessoa ou cancele avisando antes.`
             : ""}
         </p>
         <div className="mt-6 flex justify-end gap-2">

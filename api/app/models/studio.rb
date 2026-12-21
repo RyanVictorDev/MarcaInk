@@ -56,12 +56,34 @@ class Studio < ApplicationRecord
     users.artists
   end
 
+  # No teste grátis o estúdio testa com a equipe toda que o plano Studio permite.
+  TRIAL_ARTIST_LIMIT = 5
+
   def artist_limit
+    return TRIAL_ARTIST_LIMIT if subscription_status == "trialing" && plan == "solo"
+
     case plan
     when "studio" then 5
     when "pro" then nil
     else 1
     end
+  end
+
+  # Quem aparece no link para o cliente marcar. Se a equipe passou do limite do plano,
+  # ficam os primeiros cadastrados (o dono primeiro); os outros continuam no sistema,
+  # com a agenda deles, mas saem do link até o plano mudar.
+  def online_artists
+    ordered = artists.order(account_owner: :desc, created_at: :asc, id: :asc)
+    return ordered unless artist_limit
+
+    # A seleção vai numa subconsulta: com limit direto, um find(id) acharia qualquer um da equipe.
+    artists.where(id: ordered.limit(artist_limit).select(:id)).order(account_owner: :desc, created_at: :asc, id: :asc)
+  end
+
+  def paused_artists
+    return artists.none unless artist_limit
+
+    artists.where.not(id: online_artists.select(:id))
   end
 
   def artist_limit_reached?
@@ -72,7 +94,9 @@ class Studio < ApplicationRecord
   def artist_limit_message
     return if artist_limit.nil?
 
-    if plan == "studio"
+    if subscription_status == "trialing" && plan == "solo"
+      "No teste grátis dá para cadastrar até #{TRIAL_ARTIST_LIMIT} tatuadores. Para mais gente, escolha o plano Pro."
+    elsif plan == "studio"
       "O plano Studio inclui até 5 tatuadores. O plano Pro libera a equipe inteira."
     else
       "O plano Solo inclui 1 tatuador. Para incluir mais gente, mude para Studio ou Pro."

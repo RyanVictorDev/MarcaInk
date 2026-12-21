@@ -11,9 +11,29 @@ class BillingNotifier
   def self.run(now: Time.current)
     return 0 unless MailSettings.configured?
 
-    Studio.where(subscription_status: %w[trialing past_due cancelled]).find_each.sum do |studio|
-      new(studio, now).call
-    end
+    plan_notices = Studio.where(subscription_status: %w[trialing past_due cancelled]).find_each.sum { |studio| new(studio, now).call }
+    team_notices = Studio.where(plan: %w[solo studio]).where.not(subscription_status: "trialing")
+      .find_each.sum { |studio| new(studio, now).team_paused_notice }
+    plan_notices + team_notices
+  end
+
+  # Equipe maior que o plano: avisa uma vez quem saiu do link, para cada combinação de plano e equipe.
+  def team_paused_notice
+    paused = @studio.paused_artists.order(:created_at).to_a
+    return 0 if paused.empty?
+
+    key = "team_paused:#{@studio.plan}:#{paused.map(&:id).sort.join("-")}"
+    return 0 if @studio.billing_notices.key?(key)
+
+    owner = @studio.account_owner
+    return 0 unless owner
+
+    OwnerMailer.team_paused(owner, @studio, paused.map(&:name)).deliver_now
+    @studio.update_column(:billing_notices, @studio.billing_notices.merge(key => @now.iso8601))
+    1
+  rescue StandardError => error
+    Rails.logger.error("Falha no aviso de equipe da conta #{@studio.id}: #{error.class}: #{error.message}")
+    0
   end
 
   def initialize(studio, now)

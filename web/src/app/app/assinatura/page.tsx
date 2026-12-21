@@ -9,7 +9,7 @@ import { useToast } from "@/components/ui/toast";
 import { api, Billing } from "@/lib/api";
 import { getToken } from "@/lib/auth-store";
 import { cn, statusLabel } from "@/lib/utils";
-import { PLANS, planName } from "@/lib/plans";
+import { PLAN_LIMITS, PLANS, planName } from "@/lib/plans";
 
 const day = (iso: string) => new Date(iso.length === 10 ? `${iso}T12:00:00` : iso).toLocaleDateString("pt-BR");
 
@@ -181,7 +181,7 @@ export default function AssinaturaPage() {
                     <span className="rounded-full border border-card-border px-2 py-0.5 text-[11px]">Atual</span>
                   ) : (
                     plan.highlight && (
-                      <span className="rounded-full bg-accent-fill px-2 py-0.5 text-[11px] font-semibold text-on-accent">Mais escolhido</span>
+                      <span className="rounded-full bg-accent-fill px-2 py-0.5 text-[11px] font-semibold text-on-accent">Recomendado</span>
                     )
                   )}
                 </p>
@@ -190,6 +190,11 @@ export default function AssinaturaPage() {
                   <span className="text-sm font-normal text-muted">/mês</span>
                 </p>
                 <p className="mt-1 text-sm text-muted">{plan.artists}</p>
+                {PLAN_LIMITS[plan.id] !== null && (billing.artist_count ?? 0) > (PLAN_LIMITS[plan.id] ?? 0) && (
+                  <p className="mt-2 rounded-lg border border-amber-400/50 bg-amber-400/10 px-2.5 py-1.5 text-xs">
+                    Sua equipe tem {billing.artist_count}. Neste plano, só {PLAN_LIMITS[plan.id] === 1 ? "o primeiro cadastrado fica" : `os ${PLAN_LIMITS[plan.id]} primeiros cadastrados ficam`} no link; os outros saem até você mudar de plano.
+                  </p>
+                )}
                 <Button
                   className="mt-4"
                   variant={plan.highlight ? "primary" : "outline"}

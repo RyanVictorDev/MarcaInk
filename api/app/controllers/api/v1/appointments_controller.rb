@@ -134,10 +134,24 @@ module Api
 
         appointment.save!
         write_audits(appointment, before)
+        notify_customer(appointment, before)
         render json: { appointment: appointment_json(appointment, detail: true) }
       end
 
       private
+
+      # Quem marcou precisa saber quando o estúdio cancela ou muda o horário.
+      def notify_customer(appointment, before)
+        return unless MailSettings.configured? && appointment.customer_email.present?
+        return if appointment.starts_at <= Time.current
+
+        was_active = %w[pending confirmed].include?(before[:status])
+        if was_active && appointment.status == "cancelled"
+          BookingMailer.cancelled_by_studio(appointment).deliver_later
+        elsif was_active && appointment.status.in?(%w[pending confirmed]) && appointment.starts_at != before[:starts_at]
+          BookingMailer.rescheduled(appointment).deliver_later
+        end
+      end
 
       # Só confere choque quando a sessão passa a ocupar a agenda num horário
       # novo: mudou o horário ou voltou de cancelada/faltou para confirmada.

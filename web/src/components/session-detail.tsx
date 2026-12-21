@@ -53,7 +53,7 @@ type Detail = {
   tattoo_placement: string | null;
   tattoo_size: string | null;
   paid_cents: number;
-  service: { name: string };
+  service: { name: string; duration_minutes?: number | null };
   artist: { name: string };
   payments: Payment[];
   audits: Audit[];
@@ -61,6 +61,20 @@ type Detail = {
 
 function clock(iso: string) {
   return new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
+}
+
+// O fim guardado inclui o intervalo de limpeza; para quem lê, vale o fim do serviço.
+function serviceEnd(appointment: Detail) {
+  const minutes = appointment.service.duration_minutes;
+  if (!minutes) return appointment.ends_at;
+  const end = new Date(new Date(appointment.starts_at).getTime() + minutes * 60_000);
+  return end < new Date(appointment.ends_at) ? end.toISOString() : appointment.ends_at;
+}
+
+function cancelText(appointment: Detail, studioName: string, slug: string) {
+  const firstName = appointment.customer_name.split(" ")[0];
+  const link = typeof window === "undefined" ? "" : `${window.location.origin}/s/${slug}`;
+  return `Oi, ${firstName}! ${studioName} aqui. Precisamos cancelar seu horário de ${formatDateTime(appointment.starts_at)}. Desculpa! Escolhe outro horário por aqui: ${link}`;
 }
 
 function reminderText(appointment: Detail, studioName: string) {
@@ -329,7 +343,7 @@ export function SessionDetail({ id, role, onChanged }: { id: number; role: strin
   return (
     <div className="space-y-5">
       <div className="text-sm">
-        <p className="text-foreground">{formatDateTime(appointment.starts_at)} – {clock(appointment.ends_at)}</p>
+        <p className="text-foreground">{formatDateTime(appointment.starts_at)} – {clock(serviceEnd(appointment))}</p>
         <p className="mt-1 text-muted">
           {appointment.service.name}
           {role === "artist" ? "" : ` · ${appointment.artist.name}`}
@@ -354,6 +368,19 @@ export function SessionDetail({ id, role, onChanged }: { id: number; role: strin
               rel="noopener noreferrer"
             >
               Lembrar no WhatsApp
+            </a>
+          </div>
+        )}
+        {appointment.status === "cancelled" && new Date(appointment.starts_at) > new Date() && (
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-xs text-muted">Cancelado. O cliente já sabe?</span>
+            <a
+              className="shrink-0 rounded-lg border border-accent/40 px-2.5 py-1 text-xs font-medium text-accent hover:bg-accent/10"
+              href={whatsappUrl(appointment.customer_phone, cancelText(appointment, studio.name, studio.slug))}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Avisar no WhatsApp
             </a>
           </div>
         )}

@@ -9,10 +9,12 @@ module Api
 
       def index
         artists = current_studio.users.artists.order(:name)
+        paused_ids = current_studio.paused_artists.pluck(:id)
         render json: {
-          artists: artists.map { |artist| artist_json(artist) },
+          artists: artists.map { |artist| artist_json(artist).merge(paused: paused_ids.include?(artist.id)) },
           plan: current_studio.plan,
-          artist_limit: current_studio.artist_limit
+          artist_limit: current_studio.artist_limit,
+          trialing: current_studio.subscription_status == "trialing"
         }
       end
 
@@ -46,6 +48,13 @@ module Api
           return render json: { error: "Essa é a conta do dono. Ela continua no link." }, status: :unprocessable_entity
         end
         return unless can_edit!(artist)
+        upcoming = artist.appointments.where(status: %w[pending confirmed]).where("starts_at > ?", Time.current).count
+        if upcoming.positive?
+          return render json: {
+            error: "#{artist.name} ainda tem #{upcoming} #{upcoming == 1 ? "horário marcado" : "horários marcados"}. Passe para outra pessoa ou cancele avisando o cliente antes de tirar da equipe.",
+            upcoming: upcoming
+          }, status: :unprocessable_entity
+        end
         if artist.appointments.exists?
           artist.update!(active: false)
         else

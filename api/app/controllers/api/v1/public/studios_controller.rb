@@ -24,13 +24,13 @@ module Api
               booking_enabled: studio.subscription_active?
             },
             services: studio.services.active.order(:name).map { |s| service_json(s) },
-            artists: studio.artists.order(:name).map { |a| { id: a.id, name: a.name, color: a.color } }
+            artists: studio.online_artists.sort_by(&:name).map { |a| { id: a.id, name: a.name, color: a.color } }
           }
         end
 
         def slots
           studio = Studio.find_by!(slug: params[:slug])
-          artist = studio.artists.find(params[:artist_id])
+          artist = studio.online_artists.find(params[:artist_id])
           service = studio.services.active.find(params[:service_id])
           return render json: { slots: [] } unless studio.subscription_active?
 
@@ -47,7 +47,7 @@ module Api
             return render json: { error: "Estúdio indisponível para agendamento online." }, status: :service_unavailable
           end
 
-          artist = studio.artists.find(booking_params[:artist_id])
+          artist = studio.online_artists.find(booking_params[:artist_id])
           service = studio.services.active.find(booking_params[:service_id])
           starts_at = parse_time(booking_params[:starts_at])
           return render json: { error: "Escolha um horário." }, status: :unprocessable_entity unless starts_at

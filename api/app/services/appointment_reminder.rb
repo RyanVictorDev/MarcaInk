@@ -62,7 +62,7 @@ class AppointmentReminder
   def send_email(appointment)
     return false unless MailSettings.configured? && appointment.customer_email.present?
 
-    BookingMailer.reminder(appointment).deliver_now
+    BookingMailer.reminder(appointment, @now).deliver_now
     true
   rescue StandardError => error
     Rails.logger.error("Falha no e-mail de lembrete da sessão #{appointment.id}: #{error.class}: #{error.message}")

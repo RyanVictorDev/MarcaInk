@@ -138,4 +138,15 @@ class PublicBookingTest < ActionDispatch::IntegrationTest
     cancel_note = json["notifications"].find { |note| note["kind"] == "cancellation" }
     assert_equal 150_00, cancel_note["paid_cents"]
   end
+
+  test "tatuador fora do limite do plano não aparece no link nem recebe reserva" do
+    extra = create_user(@studio, name: "Extra Fora")
+    extra.update_columns(created_at: 1.minute.from_now)
+    @studio.update!(subscription_status: "active", plan: "solo", current_period_end: 20.days.from_now)
+    get "/api/v1/public/studios/#{@studio.slug}"
+    refute_includes json["artists"].map { |artist| artist["id"] }, extra.id
+
+    book(local_time(@studio, @day, 15), artist_id: extra.id)
+    assert_response :not_found
+  end
 end
