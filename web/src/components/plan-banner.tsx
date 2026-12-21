@@ -47,6 +47,14 @@ export function PlanBanner() {
     }
   }
 
+  const paused = studio.paused_artists ?? [];
+  if (!tone && paused.length > 0 && studio.subscription_active !== false) {
+    tone = "warn";
+    const names = paused.length === 1 ? paused[0] : `${paused.slice(0, -1).join(", ")} e ${paused[paused.length - 1]}`;
+    const allowance = studio.artist_limit === 1 ? "1 pessoa" : `${studio.artist_limit} pessoas`;
+    text = `Seu plano inclui ${allowance} no link. ${names} ${paused.length === 1 ? "está fora" : "estão fora"} do link de agendamento até você mudar de plano. A agenda deles continua aqui.`;
+  }
+
   if (!tone) return null;
   const Icon = tone === "stop" ? AlertTriangle : Clock;
 

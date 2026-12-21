@@ -69,6 +69,23 @@ class Studio < ApplicationRecord
     end
   end
 
+  # Quem aparece no link para o cliente marcar. Se a equipe passou do limite do plano,
+  # ficam os primeiros cadastrados (o dono primeiro); os outros continuam no sistema,
+  # com a agenda deles, mas saem do link até o plano mudar.
+  def online_artists
+    ordered = artists.order(account_owner: :desc, created_at: :asc, id: :asc)
+    return ordered unless artist_limit
+
+    # A seleção vai numa subconsulta: com limit direto, um find(id) acharia qualquer um da equipe.
+    artists.where(id: ordered.limit(artist_limit).select(:id)).order(account_owner: :desc, created_at: :asc, id: :asc)
+  end
+
+  def paused_artists
+    return artists.none unless artist_limit
+
+    artists.where.not(id: online_artists.select(:id))
+  end
+
   def artist_limit_reached?
     limit = artist_limit
     limit.present? && artists.count >= limit

@@ -69,4 +69,17 @@ class BillingNotifierTest < ActiveSupport::TestCase
     assert_equal "active", studio.reload.subscription_status
     assert_nil studio.past_due_since
   end
+
+  test "avisa uma vez quando parte da equipe sai do link por causa do plano" do
+    studio = studio_with_owner(subscription_status: "trialing", trial_ends_at: @now + 30.days, plan: "solo")
+    @owner.update_columns(created_at: @now - 3.days)
+    create_user(studio, name: "Duda Traço")
+    studio.update!(subscription_status: "active", current_period_end: (@now + 20.days).to_date)
+
+    assert_equal 1, BillingNotifier.run(now: @now)
+    assert_equal 0, BillingNotifier.run(now: @now + 1.hour)
+    mail = ActionMailer::Base.deliveries.last
+    assert_equal "Parte da equipe saiu do link de agendamento", mail.subject
+    assert_match "Duda Traço saiu do link", mail.text_part.body.to_s
+  end
 end

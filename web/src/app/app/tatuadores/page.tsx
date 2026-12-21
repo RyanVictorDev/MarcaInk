@@ -16,7 +16,7 @@ import { getToken } from "@/lib/auth-store";
 import { validateEmail, validatePassword } from "@/lib/validators";
 import { cn } from "@/lib/utils";
 
-type Artist = { id: number; name: string; email: string; color: string; role: StaffRole; account_owner?: boolean; commission_percent?: number | null };
+type Artist = { id: number; name: string; email: string; color: string; role: StaffRole; account_owner?: boolean; commission_percent?: number | null; paused?: boolean };
 
 const COLORS = ["#f59e0b", "#e11d48", "#7c3aed", "#0284c7", "#059669", "#db2777", "#ca8a04", "#44403c"];
 
@@ -38,7 +38,7 @@ function planLimitCopy(plan: string, limit: number, count: number, trialing = fa
   const name = plan === "studio" ? "Studio" : "Solo";
   const nextPlan = plan === "studio" ? "Pro" : "Studio ou Pro";
   if (count > limit) {
-    return `O plano ${name} inclui ${allowance} e a equipe tem ${count}. Remova alguém ou mude para o ${nextPlan}.`;
+    return `O plano ${name} inclui ${allowance} no link e a equipe tem ${count}. Só ${limit === 1 ? "o primeiro cadastrado aparece" : `os ${limit} primeiros cadastrados aparecem`} para o cliente marcar; mude para o ${nextPlan} para todos voltarem.`;
   }
   if (limit === 1) {
     return `O plano ${name} já está com o tatuador. Para cadastrar outro, mude para o ${nextPlan}.`;
@@ -234,6 +234,7 @@ export default function ArtistsPage() {
               {roleLabel(artist.role)}
               {artist.account_owner ? " · Sua conta" : ""}
               {canAssign && artist.commission_percent != null ? ` · Comissão ${artist.commission_percent}%` : ""}
+              {artist.paused ? " · Fora do link (limite do plano)" : ""}
             </p>
             <div className="mt-4 flex gap-2">
               {(canAssign || (artist.role === "artist" && !artist.account_owner)) && (

@@ -9,8 +9,9 @@ module Api
 
       def index
         artists = current_studio.users.artists.order(:name)
+        paused_ids = current_studio.paused_artists.pluck(:id)
         render json: {
-          artists: artists.map { |artist| artist_json(artist) },
+          artists: artists.map { |artist| artist_json(artist).merge(paused: paused_ids.include?(artist.id)) },
           plan: current_studio.plan,
           artist_limit: current_studio.artist_limit,
           trialing: current_studio.subscription_status == "trialing"

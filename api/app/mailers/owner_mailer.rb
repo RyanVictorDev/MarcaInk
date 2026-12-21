@@ -31,6 +31,20 @@ class OwnerMailer < ApplicationMailer
     }
   }.freeze
 
+  def team_paused(owner, studio, names)
+    @owner = owner
+    @studio = studio
+    plan_name = { "solo" => "Solo", "studio" => "Studio" }.fetch(studio.plan, studio.plan)
+    allowance = studio.artist_limit == 1 ? "1 tatuador" : "#{studio.artist_limit} tatuadores"
+    @lines = [
+      "O plano #{plan_name} inclui #{allowance}, e a equipe tem #{studio.artists.count}.",
+      "Por isso #{names.to_sentence(words_connector: ", ", two_words_connector: " e ", last_word_connector: " e ")} #{names.one? ? "saiu" : "saíram"} do link de agendamento. Os horários já marcados continuam na agenda.",
+      "Para todo mundo voltar ao link, é só mudar de plano."
+    ]
+    @plans_url = "#{MailSettings.web_origin}/app/assinatura"
+    mail(to: owner.email, subject: "Parte da equipe saiu do link de agendamento", template_name: "billing")
+  end
+
   def billing(owner, studio, kind, date)
     copy = COPY.fetch(kind)
     @owner = owner
