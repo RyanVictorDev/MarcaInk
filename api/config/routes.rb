@@ -42,6 +42,9 @@ Rails.application.routes.draw do
         post "studios/:slug/book", to: "studios#book"
         get "bookings/cancel/:token", to: "studios#cancellation"
         post "bookings/cancel/:token", to: "studios#cancel"
+        post "studios/:slug/access", to: "customer_access#request_code"
+        post "studios/:slug/access/verify", to: "customer_access#verify"
+        get "studios/:slug/my-appointments", to: "customer_access#appointments"
       end
     end
   end

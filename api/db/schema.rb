@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_21_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_21_140000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -95,6 +95,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_120000) do
     t.index ["studio_id", "day"], name: "index_closed_days_on_studio_id_and_day", unique: true
     t.index ["studio_id"], name: "index_closed_days_on_studio_id"
     t.check_constraint "starts_at IS NULL AND ends_at IS NULL OR starts_at IS NOT NULL AND ends_at IS NOT NULL AND ends_at > starts_at", name: "closed_days_window"
+  end
+
+  create_table "customer_access_codes", force: :cascade do |t|
+    t.bigint "studio_id", null: false
+    t.string "email", null: false
+    t.string "code_digest", null: false
+    t.datetime "expires_at", null: false
+    t.integer "attempts", default: 0, null: false
+    t.datetime "used_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["studio_id", "email", "created_at"], name: "idx_on_studio_id_email_created_at_8542d38514"
+    t.index ["studio_id"], name: "index_customer_access_codes_on_studio_id"
   end
 
   create_table "notifications", force: :cascade do |t|
@@ -215,6 +228,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_120000) do
   add_foreign_key "blocks", "studios"
   add_foreign_key "blocks", "users", column: "artist_id"
   add_foreign_key "closed_days", "studios"
+  add_foreign_key "customer_access_codes", "studios"
   add_foreign_key "notifications", "appointments", on_delete: :cascade
   add_foreign_key "notifications", "studios", on_delete: :cascade
   add_foreign_key "notifications", "users", on_delete: :cascade
