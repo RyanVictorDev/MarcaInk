@@ -1,0 +1,5 @@
+<p>Oi, <%= @appointment.customer_name.split.first %>!</p>
+<p><% if @appointment.status == "no_show" %>Sentimos sua falta no horário de <strong><%= @when %></strong> (<%= @appointment.service.name %>) em <strong><%= @studio.name %></strong>.<% else %>Seu horário de <strong><%= @when %></strong> (<%= @appointment.service.name %>) em <strong><%= @studio.name %></strong> foi cancelado em cima da hora.<% end %></p>
+<p>Pela política do estúdio, fica uma multa de <strong><%= @fee %></strong>. Ela precisa ser paga antes do próximo agendamento pelo link.</p>
+<% if @studio.pix_key.present? %><p>Chave Pix: <strong><%= @studio.pix_key %></strong></p><% end %>
+<% if @studio_phone.present? %><p>Depois de pagar, mande o comprovante no WhatsApp <%= @studio_phone %>.</p><% end %>

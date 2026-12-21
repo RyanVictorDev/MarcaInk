@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_20_220000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_21_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -44,11 +44,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_220000) do
     t.datetime "reminder_sent_at"
     t.string "tattoo_placement"
     t.string "tattoo_size"
+    t.datetime "auto_completed_at"
+    t.integer "fee_cents"
     t.index ["artist_id", "starts_at"], name: "index_appointments_on_artist_id_and_starts_at"
     t.index ["artist_id"], name: "index_appointments_on_artist_id"
     t.index ["cancel_token"], name: "index_appointments_on_cancel_token", unique: true
     t.index ["service_id"], name: "index_appointments_on_service_id"
     t.index ["starts_at"], name: "index_appointments_awaiting_reminder", where: "((reminder_sent_at IS NULL) AND ((status)::text = ANY ((ARRAY['pending'::character varying, 'confirmed'::character varying])::text[])))"
+    t.index ["studio_id", "customer_phone"], name: "index_appointments_with_fee", where: "(fee_cents > 0)"
     t.index ["studio_id", "starts_at"], name: "index_appointments_on_studio_id_and_starts_at"
     t.index ["studio_id", "status", "starts_at"], name: "index_appointments_on_studio_status_starts"
     t.index ["studio_id"], name: "index_appointments_on_studio_id"
@@ -118,6 +121,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_220000) do
     t.datetime "paid_at", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.boolean "automatic", default: false, null: false
     t.index ["appointment_id"], name: "index_payments_on_appointment_id"
     t.index ["studio_id", "paid_at"], name: "index_payments_on_studio_id_and_paid_at"
     t.index ["studio_id"], name: "index_payments_on_studio_id"
@@ -161,6 +165,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_220000) do
     t.date "current_period_end"
     t.datetime "past_due_since"
     t.jsonb "billing_notices", default: {}, null: false
+    t.boolean "auto_complete", default: true, null: false
+    t.string "auto_payment_method"
+    t.integer "no_show_fee_percent", default: 0, null: false
+    t.string "pix_key"
     t.index ["abacate_checkout_id"], name: "index_studios_on_abacate_checkout_id", unique: true, where: "(abacate_checkout_id IS NOT NULL)"
     t.index ["abacate_subscription_id"], name: "index_studios_on_abacate_subscription_id", unique: true, where: "(abacate_subscription_id IS NOT NULL)"
     t.index ["slug"], name: "index_studios_on_slug", unique: true

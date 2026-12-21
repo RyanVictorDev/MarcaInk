@@ -18,6 +18,7 @@ class Appointment < ApplicationRecord
   validates :starts_at, presence: true
   validates :status, inclusion: { in: %w[pending confirmed completed cancelled no_show] }
   validates :source, inclusion: { in: %w[public manual encaixe] }
+  validates :fee_cents, numericality: { only_integer: true, greater_than_or_equal_to: 0, less_than: 10_000_000 }, allow_nil: true
   validates :price_cents, numericality: { only_integer: true, greater_than_or_equal_to: 0, less_than: 10_000_000 }, allow_nil: true
   validates :tattoo_placement, inclusion: { in: TATTOO_PLACEMENTS }, allow_blank: true
   validates :tattoo_size, inclusion: { in: TATTOO_SIZES }, allow_blank: true
@@ -26,11 +27,29 @@ class Appointment < ApplicationRecord
   scope :upcoming, -> { where(status: %w[pending confirmed]).where("starts_at >= ?", Time.current) }
   scope :for_range, ->(from, to) { where("starts_at < ? AND ends_at > ?", to, from) }
   scope :occupying, -> { where(status: %w[pending confirmed]) }
+  # Falta ou cancelamento com multa que ainda não foi paga por inteiro.
+  scope :with_open_fee, -> {
+    where(status: %w[no_show cancelled]).where("appointments.fee_cents > 0")
+      .where("appointments.fee_cents > COALESCE((SELECT SUM(p.amount_cents) FROM payments p WHERE p.appointment_id = appointments.id), 0)")
+  }
+
+  FEE_STATUSES = %w[no_show cancelled].freeze
 
   def self.conflicts_for(studio:, artist_id:, starts_at:, ends_at:, except_id: nil)
     scope = studio.appointments.occupying.where(artist_id: artist_id)
     scope = scope.where.not(id: except_id) if except_id
     scope.where("starts_at < ? AND ends_at > ?", ends_at, starts_at)
+  end
+
+  def paid_total_cents
+    payments.loaded? ? payments.sum(&:amount_cents) : payments.sum(:amount_cents)
+  end
+
+  # Quanto falta pagar da multa (0 quando não há multa ou já foi paga).
+  def open_fee_cents
+    return 0 unless FEE_STATUSES.include?(status) && fee_cents.to_i.positive?
+
+    [ fee_cents - paid_total_cents, 0 ].max
   end
 
   private

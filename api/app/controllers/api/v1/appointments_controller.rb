@@ -122,6 +122,8 @@ module Api
           raise ActiveRecord::RecordInvalid, appointment
         end
 
+        apply_fee(appointment, before, payload)
+
         if needs_overlap_check?(appointment, before) && !ActiveModel::Type::Boolean.new.cast(params[:confirm_overlap])
           conflicts = Appointment.conflicts_for(
             studio: current_studio, artist_id: appointment.artist_id,
@@ -132,7 +134,11 @@ module Api
           end
         end
 
-        appointment.save!
+        Appointment.transaction do
+          appointment.save!
+          drop_automatic_payments(appointment, before)
+        end
+        appointment.payments.reset
         write_audits(appointment, before)
         notify_customer(appointment, before)
         render json: { appointment: appointment_json(appointment, detail: true) }
@@ -140,9 +146,45 @@ module Api
 
       private
 
+      # Multa: falta gera sozinha (se o estúdio ligou a multa). Cancelamento só
+      # quando o dono pede (fee_cents: "auto" ou um valor). fee_cents 0 perdoa.
+      def apply_fee(appointment, before, payload)
+        fee_status = Appointment::FEE_STATUSES.include?(appointment.status)
+        before[:fee_cents] = appointment.fee_cents
+        unless fee_status
+          appointment.fee_cents = nil
+          return
+        end
+
+        if payload.key?(:fee_cents)
+          raw = payload[:fee_cents]
+          appointment.fee_cents = raw.to_s == "auto" ? current_studio.no_show_fee_for(appointment.price_cents) : parse_cents(raw).to_i
+          if raw.to_s == "auto" && appointment.fee_cents.nil?
+            appointment.errors.add(:base, "Ligue a multa por falta nas Configurações e defina o valor da sessão.")
+            raise ActiveRecord::RecordInvalid, appointment
+          end
+        elsif appointment.status == "no_show" && before[:status] != "no_show"
+          appointment.fee_cents = current_studio.no_show_fee_for(appointment.price_cents)
+        elsif appointment.status != before[:status]
+          appointment.fee_cents = nil
+        end
+      end
+
+      # O valor que a baixa automática lançou sai do caixa se virou falta ou cancelamento.
+      def drop_automatic_payments(appointment, before)
+        return unless before[:status] == "completed" && appointment.status != "completed"
+
+        appointment.payments.where(automatic: true).destroy_all
+      end
+
       # Quem marcou precisa saber quando o estúdio cancela ou muda o horário.
       def notify_customer(appointment, before)
         return unless MailSettings.configured? && appointment.customer_email.present?
+
+        if appointment.fee_cents.to_i.positive? && appointment.fee_cents.to_i != before[:fee_cents].to_i
+          BookingMailer.fee_charged(appointment).deliver_later
+          return
+        end
         return if appointment.starts_at <= Time.current
 
         was_active = %w[pending confirmed].include?(before[:status])
@@ -264,6 +306,13 @@ module Api
             studio: current_studio, user: current_user, action: "appointment.price", subject: appointment,
             summary: summary, metadata: { from: before[:price_cents], to: appointment.price_cents, confirmed: appointment.price_confirmed }
           )
+        end
+        if appointment.fee_cents.to_i != before[:fee_cents].to_i
+          summary = appointment.fee_cents.to_i.positive? ?
+            "Multa de #{MoneyFormat.brl(appointment.fee_cents)} para o cliente" :
+            "#{name} perdoou a multa"
+          AuditLogger.record!(studio: current_studio, user: current_user, action: "appointment.fee", subject: appointment,
+            summary: summary, metadata: { from: before[:fee_cents], to: appointment.fee_cents })
         end
         return if appointment.starts_at == before[:starts_at]
 

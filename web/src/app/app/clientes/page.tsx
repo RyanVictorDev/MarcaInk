@@ -20,6 +20,7 @@ type Client = {
   next_at: string | null;
   no_shows: number;
   paid_cents: number;
+  open_fee_cents?: number;
   away: boolean;
 };
 
@@ -144,9 +145,16 @@ export default function ClientesPage() {
                     <p className="truncate font-medium">{client.name}</p>
                     <p className="text-sm text-muted">{displayPhone(client.phone)}</p>
                   </div>
-                  {client.away && (
-                    <span className="shrink-0 rounded-full border border-amber-400/50 px-2 py-0.5 text-xs text-amber-300 light:text-amber-800">Sumido</span>
-                  )}
+                  <div className="flex shrink-0 flex-col items-end gap-1">
+                    {(client.open_fee_cents ?? 0) > 0 && (
+                      <span className="rounded-full border border-violet-400/50 px-2 py-0.5 text-xs text-violet-300 light:text-violet-800">
+                        Multa {formatBrl(client.open_fee_cents ?? 0)}
+                      </span>
+                    )}
+                    {client.away && (
+                      <span className="rounded-full border border-amber-400/50 px-2 py-0.5 text-xs text-amber-300 light:text-amber-800">Sumido</span>
+                    )}
+                  </div>
                 </div>
                 <dl className="grid grid-cols-3 gap-2 text-sm">
                   <div>

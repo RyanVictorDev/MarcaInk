@@ -31,6 +31,12 @@ class BookingMailer < ApplicationMailer
     mail(to: appointment.customer_email, subject: "Sua sessão mudou de horário · #{@studio.name}")
   end
 
+  def fee_charged(appointment)
+    setup(appointment)
+    @fee = MoneyFormat.brl(appointment.fee_cents)
+    mail(to: appointment.customer_email, subject: "Multa por #{appointment.status == "no_show" ? "falta" : "cancelamento"} · #{@studio.name}")
+  end
+
   private
 
   def setup(appointment)

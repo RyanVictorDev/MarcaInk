@@ -35,7 +35,7 @@ const STATUS_TONE: Record<string, { idle: string; active: string }> = {
   },
 };
 
-type Payment = { id: number; amount_cents: number; method: string; note: string | null; paid_at: string; recorded_by: string | null };
+type Payment = { id: number; amount_cents: number; method: string; note: string | null; paid_at: string; recorded_by: string | null; automatic?: boolean };
 type Audit = { id: number; summary: string; created_at: string };
 type Detail = {
   id: number;
@@ -50,6 +50,9 @@ type Detail = {
   price_cents: number | null;
   price_confirmed: boolean;
   reminder_sent_at: string | null;
+  auto_completed_at?: string | null;
+  fee_cents?: number | null;
+  open_fee_cents?: number;
   tattoo_placement: string | null;
   tattoo_size: string | null;
   paid_cents: number;
@@ -81,6 +84,14 @@ function reminderText(appointment: Detail, studioName: string) {
   const firstName = appointment.customer_name.split(" ")[0];
   const day = new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "2-digit", month: "2-digit" }).format(new Date(appointment.starts_at));
   return `Oi, ${firstName}! Passando pra lembrar do seu horário no ${studioName}: ${appointment.service.name}, ${day} às ${clock(appointment.starts_at)}. Se não puder vir, me avisa por aqui que eu libero o horário pra outra pessoa.`;
+}
+
+function feeText(appointment: Detail, studioName: string, pixKey?: string | null) {
+  const firstName = appointment.customer_name.split(" ")[0];
+  const reason = appointment.status === "no_show" ? "da falta" : "do cancelamento em cima da hora";
+  const owed = formatBrl(appointment.open_fee_cents ?? 0);
+  const pix = pixKey ? ` Chave Pix: ${pixKey}.` : "";
+  return `Oi, ${firstName}! ${studioName} aqui. Ficou a multa ${reason} da sessão de ${formatDateTime(appointment.starts_at)}: ${owed}.${pix} Assim que pagar, me manda o comprovante que já libero seu próximo horário.`;
 }
 
 function sourceLabel(source: string) {
@@ -319,13 +330,35 @@ export function SessionDetail({ id, role, onChanged }: { id: number; role: strin
     );
   }
 
-  const remaining = Math.max((appointment.price_cents ?? 0) - appointment.paid_cents, 0);
-  const settled = appointment.price_cents != null && remaining === 0;
+  const feeStatus = appointment.status === "no_show" || appointment.status === "cancelled";
+  const hasFee = feeStatus && (appointment.fee_cents ?? 0) > 0;
+  const remaining = feeStatus ? appointment.open_fee_cents ?? 0 : Math.max((appointment.price_cents ?? 0) - appointment.paid_cents, 0);
+  const settled = feeStatus ? hasFee && remaining === 0 : appointment.price_cents != null && remaining === 0;
+  const feePercent = studio.no_show_fee_percent ?? 0;
   const typedPrice = price.trim() ? parsePriceToCents(price) : null;
   const typedCents = typedPrice && !("error" in typedPrice) ? typedPrice.cents : null;
   const priceLocked = appointment.price_confirmed && appointment.price_cents != null && typedCents === appointment.price_cents;
   const priceFrozen = appointment.status === "completed" || appointment.status === "cancelled" || appointment.status === "no_show";
-  const balanceLabel = appointment.price_cents == null ? "A confirmar" : settled ? "Quitado" : formatBrl(remaining);
+  const balanceLabel = feeStatus ? (hasFee ? (settled ? "Multa paga" : formatBrl(remaining)) : "Nada") : appointment.price_cents == null ? "A confirmar" : settled ? "Quitado" : formatBrl(remaining);
+
+  async function setFee(value: "auto" | 0) {
+    const token = getToken();
+    if (!token || !appointment) return;
+    setBusy(true);
+    try {
+      const updated = await api<{ appointment: Detail }>(`/api/v1/appointments/${appointment.id}`, {
+        method: "PATCH",
+        token,
+        body: JSON.stringify({ appointment: { fee_cents: value } }),
+      });
+      apply(updated.appointment);
+      toast.success(value === 0 ? "Multa perdoada" : "Multa lançada", "O cliente só marca de novo pelo link depois de pagar.");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Não foi possível atualizar a multa.");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   function finish() {
     if (appointment?.price_cents == null) {
@@ -348,7 +381,10 @@ export function SessionDetail({ id, role, onChanged }: { id: number; role: strin
           {appointment.service.name}
           {role === "artist" ? "" : ` · ${appointment.artist.name}`}
         </p>
-        <p className="mt-1 text-xs text-muted">{sourceLabel(appointment.source)}</p>
+        <p className="mt-1 text-xs text-muted">
+          {sourceLabel(appointment.source)}
+          {appointment.auto_completed_at && appointment.status === "completed" ? " · Baixa automática" : ""}
+        </p>
       </div>
 
       <div className="space-y-2 rounded-xl border border-card-border px-3 py-3 text-sm">
@@ -439,6 +475,53 @@ export function SessionDetail({ id, role, onChanged }: { id: number; role: strin
           </PriceLock>
         </div>
       </section>
+
+      {feeStatus && (hasFee || feePercent > 0) && (
+        <section className="space-y-2 rounded-xl border border-violet-400/40 bg-violet-400/5 px-3 py-3 text-sm light:border-violet-800/30">
+          <div className="flex items-baseline justify-between gap-3">
+            <h3 className="font-medium">Multa</h3>
+            <span className={cn("font-medium", settled ? "text-emerald-300 light:text-emerald-800" : "text-foreground")}>
+              {hasFee ? (settled ? `${formatBrl(appointment.fee_cents ?? 0)} · paga` : `${formatBrl(remaining)} em aberto`) : "Sem multa"}
+            </span>
+          </div>
+          {hasFee && !settled && (
+            <p className="text-xs text-muted">Enquanto não pagar, o cliente não consegue marcar de novo pelo link.</p>
+          )}
+          <div className="flex flex-wrap gap-2">
+            {!hasFee && (
+              <button type="button" disabled={busy || appointment.price_cents == null} className="rounded-xl border border-accent/50 px-3 py-1.5 text-xs font-medium text-accent disabled:opacity-40" onClick={() => setFee("auto")}>
+                Cobrar multa de {feePercent}%
+              </button>
+            )}
+            {hasFee && !settled && (
+              <>
+                <button
+                  type="button"
+                  className="rounded-xl bg-accent-fill px-3 py-1.5 text-xs font-medium text-on-accent"
+                  onClick={() => {
+                    setAmount((remaining / 100).toFixed(2).replace(".", ","));
+                    setNote("Multa");
+                    setPaying(true);
+                  }}
+                >
+                  Registrar pagamento
+                </button>
+                <a
+                  className="rounded-xl border border-accent/40 px-3 py-1.5 text-xs font-medium text-accent hover:bg-accent/10"
+                  href={whatsappUrl(appointment.customer_phone, feeText(appointment, studio.name, studio.pix_key))}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Cobrar no WhatsApp
+                </a>
+                <button type="button" disabled={busy} className="rounded-xl px-2 py-1.5 text-xs text-muted hover:text-foreground disabled:opacity-40" onClick={() => setFee(0)}>
+                  Perdoar
+                </button>
+              </>
+            )}
+          </div>
+        </section>
+      )}
 
       <section className="space-y-3">
         <div className="flex items-center justify-between gap-3">
