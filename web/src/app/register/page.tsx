@@ -110,7 +110,7 @@ export default function RegisterPage() {
 
   return (
     <div className="stencil-in mx-auto max-w-lg px-6 py-12">
-      <div className="flex items-center justify-between gap-4">
+      <div className="sticky top-3 z-30 flex items-center justify-between gap-4 rounded-[22px] liquid liquid-bar px-4 py-2.5">
         <Logo />
         <div className="flex items-center gap-3">
           <ThemeToggle />
