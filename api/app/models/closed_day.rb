@@ -20,6 +20,16 @@ class ClosedDay < ApplicationRecord
     }
   end
 
+  # Clientes que já estavam marcados no período fechado e precisam ser avisados.
+  def affected_appointments
+    zone = ActiveSupport::TimeZone[studio.timezone] || Time.zone
+    from = all_day? ? zone.local(day.year, day.month, day.day) : zone.local(day.year, day.month, day.day, starts_at.hour, starts_at.min)
+    to = all_day? ? from + 1.day : zone.local(day.year, day.month, day.day, ends_at.hour, ends_at.min)
+    studio.appointments.where(status: %w[pending confirmed])
+      .where("starts_at < ? AND ends_at > ?", to, from)
+      .includes(:artist, :service).order(:starts_at)
+  end
+
   def all_day?
     starts_at.blank? && ends_at.blank?
   end

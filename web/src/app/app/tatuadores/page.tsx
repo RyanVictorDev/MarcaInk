@@ -336,7 +336,7 @@ export default function ArtistsPage() {
       <Modal open={pendingDelete !== null} title="Excluir tatuador" onClose={() => { if (!deleting) setPendingDelete(null); }}>
         <p className="text-sm text-muted">
           {pendingDelete
-            ? `${pendingDelete.name} sai do link público. Horários já marcados com essa pessoa continuam na agenda.`
+            ? `${pendingDelete.name} sai do link público. Se ainda tiver cliente marcado com essa pessoa, passe para outra pessoa ou cancele avisando antes.`
             : ""}
         </p>
         <div className="mt-6 flex justify-end gap-2">

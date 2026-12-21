@@ -1,0 +1,13 @@
+Oi, <%= @appointment.customer_name.split.first %>!
+
+Sua sessão mudou de horário. Agora fica assim:
+
+<%= @studio.name %>
+<%= @appointment.service.name %> com <%= @appointment.artist.name %>
+<%= @when %>
+
+Não dá para você nesse horário? Cancele por este link até <%= @studio.cancellation_hours %>h antes:
+<%= @cancel_url %>
+<% if @studio_phone.present? %>
+Ou fale pelo WhatsApp <%= @studio_phone %>
+<% end %>

@@ -47,6 +47,13 @@ module Api
           return render json: { error: "Essa é a conta do dono. Ela continua no link." }, status: :unprocessable_entity
         end
         return unless can_edit!(artist)
+        upcoming = artist.appointments.where(status: %w[pending confirmed]).where("starts_at > ?", Time.current).count
+        if upcoming.positive?
+          return render json: {
+            error: "#{artist.name} ainda tem #{upcoming} #{upcoming == 1 ? "horário marcado" : "horários marcados"}. Passe para outra pessoa ou cancele avisando o cliente antes de tirar da equipe.",
+            upcoming: upcoming
+          }, status: :unprocessable_entity
+        end
         if artist.appointments.exists?
           artist.update!(active: false)
         else

@@ -1,0 +1,8 @@
+<p>Oi, <%= @appointment.customer_name.split.first %>!</p>
+<p>Sua sessão mudou de horário. Agora fica assim:</p>
+<p>
+  <strong><%= @studio.name %></strong><br>
+  <%= @appointment.service.name %> com <%= @appointment.artist.name %><br>
+  <strong><%= @when %></strong>
+</p>
+<p>Não dá para você nesse horário? <a href="<%= @cancel_url %>">Cancele por aqui</a> até <%= @studio.cancellation_hours %>h antes<% if @studio_phone.present? %> ou fale pelo WhatsApp <%= @studio_phone %><% end %>.</p>

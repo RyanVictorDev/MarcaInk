@@ -1,0 +1,9 @@
+Oi, <%= @appointment.customer_name.split.first %>!
+
+<%= @studio.name %> precisou cancelar a sua sessão de <%= @when %> (<%= @appointment.service.name %> com <%= @appointment.artist.name %>).
+
+Desculpe o transtorno. Escolha outro horário por aqui:
+<%= @booking_url %>
+<% if @studio_phone.present? %>
+Dúvidas? WhatsApp <%= @studio_phone %>
+<% end %>

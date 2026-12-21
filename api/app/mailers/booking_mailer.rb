@@ -20,6 +20,30 @@ class BookingMailer < ApplicationMailer
     mail(to: appointment.customer_email, subject: "Lembrete: sua sessão no #{@studio.name} é #{@day_word}")
   end
 
+  def cancelled_by_studio(appointment)
+    setup(appointment)
+    @booking_url = "#{MailSettings.web_origin}/s/#{@studio.slug}"
+    mail(to: appointment.customer_email, subject: "Sua sessão foi cancelada · #{@studio.name}")
+  end
+
+  def rescheduled(appointment)
+    setup(appointment)
+    mail(to: appointment.customer_email, subject: "Sua sessão mudou de horário · #{@studio.name}")
+  end
+
+  private
+
+  def setup(appointment)
+    @appointment = appointment
+    @studio = appointment.studio
+    zone = ActiveSupport::TimeZone[@studio.timezone] || Time.zone
+    @when = appointment.starts_at.in_time_zone(zone).strftime("%d/%m/%Y às %H:%M")
+    @cancel_url = "#{MailSettings.web_origin}/cancelar/#{appointment.cancel_token}"
+    @studio_phone = self.class.display_phone(@studio.phone)
+  end
+
+  public
+
   # 85988887777 vira (85) 98888-7777.
   def self.display_phone(raw)
     digits = raw.to_s.gsub(/\D/, "")

@@ -15,7 +15,17 @@ module Api
           subject: closed,
           summary: "#{current_user.name} fechou #{closed.day.strftime("%d/%m/%Y")} (#{window})"
         )
-        render json: { closed_day: closed.as_api }, status: :created
+        affected = closed.affected_appointments.map do |appointment|
+          {
+            id: appointment.id,
+            customer_name: appointment.customer_name,
+            customer_phone: appointment.customer_phone,
+            starts_at: appointment.starts_at,
+            service: appointment.service.name,
+            artist: appointment.artist.name
+          }
+        end
+        render json: { closed_day: closed.as_api, affected: affected }, status: :created
       end
 
       def destroy

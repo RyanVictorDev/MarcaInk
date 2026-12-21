@@ -1,0 +1,4 @@
+<p>Oi, <%= @appointment.customer_name.split.first %>!</p>
+<p><strong><%= @studio.name %></strong> precisou cancelar a sua sessão de <strong><%= @when %></strong> (<%= @appointment.service.name %> com <%= @appointment.artist.name %>).</p>
+<p>Desculpe o transtorno. <a href="<%= @booking_url %>">Escolha outro horário por aqui</a>.</p>
+<% if @studio_phone.present? %><p>Dúvidas? WhatsApp <%= @studio_phone %></p><% end %>

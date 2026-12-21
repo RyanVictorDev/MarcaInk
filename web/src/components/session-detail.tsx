@@ -71,6 +71,12 @@ function serviceEnd(appointment: Detail) {
   return end < new Date(appointment.ends_at) ? end.toISOString() : appointment.ends_at;
 }
 
+function cancelText(appointment: Detail, studioName: string, slug: string) {
+  const firstName = appointment.customer_name.split(" ")[0];
+  const link = typeof window === "undefined" ? "" : `${window.location.origin}/s/${slug}`;
+  return `Oi, ${firstName}! ${studioName} aqui. Precisamos cancelar seu horário de ${formatDateTime(appointment.starts_at)}. Desculpa! Escolhe outro horário por aqui: ${link}`;
+}
+
 function reminderText(appointment: Detail, studioName: string) {
   const firstName = appointment.customer_name.split(" ")[0];
   const day = new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "2-digit", month: "2-digit" }).format(new Date(appointment.starts_at));
@@ -362,6 +368,19 @@ export function SessionDetail({ id, role, onChanged }: { id: number; role: strin
               rel="noopener noreferrer"
             >
               Lembrar no WhatsApp
+            </a>
+          </div>
+        )}
+        {appointment.status === "cancelled" && new Date(appointment.starts_at) > new Date() && (
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-xs text-muted">Cancelado. O cliente já sabe?</span>
+            <a
+              className="shrink-0 rounded-lg border border-accent/40 px-2.5 py-1 text-xs font-medium text-accent hover:bg-accent/10"
+              href={whatsappUrl(appointment.customer_phone, cancelText(appointment, studio.name, studio.slug))}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Avisar no WhatsApp
             </a>
           </div>
         )}

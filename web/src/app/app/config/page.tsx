@@ -21,6 +21,9 @@ import {
   validateStudioName,
 } from "@/lib/validators";
 import { cn } from "@/lib/utils";
+import { whatsappUrl } from "@/lib/calendar";
+
+type Affected = { id: number; customer_name: string; customer_phone: string; starts_at: string; service: string; artist: string };
 
 type Studio = {
   name: string;
@@ -66,7 +69,8 @@ const timeClass =
 
 export default function ConfigPage() {
   const toast = useToast();
-  const { role } = useStaff();
+  const { role, studio: staffStudio } = useStaff();
+  const [affected, setAffected] = useState<{ day: string; items: Affected[] } | null>(null);
   const readOnly = role === "artist";
   const [studio, setStudio] = useState<Studio | null>(null);
   const [name, setName] = useState("");
@@ -199,7 +203,7 @@ export default function ConfigPage() {
       return;
     }
     try {
-      const created = await api<{ closed_day: ClosedDay }>("/api/v1/closed_days", {
+      const created = await api<{ closed_day: ClosedDay; affected?: Affected[] }>("/api/v1/closed_days", {
         method: "POST",
         token,
         body: JSON.stringify({
@@ -212,6 +216,7 @@ export default function ConfigPage() {
         }),
       });
       setClosedDays((current) => [...current, created.closed_day].sort((a, b) => a.day.localeCompare(b.day) || (a.starts_at ?? "").localeCompare(b.starts_at ?? "")));
+      setAffected(created.affected && created.affected.length > 0 ? { day: created.closed_day.day, items: created.affected } : null);
       setClosedDate("");
       setClosedNote("");
       toast.success(closedScope === "time" ? "Horário fechado" : "Dia fechado", created.closed_day.note || undefined);
@@ -454,6 +459,33 @@ export default function ConfigPage() {
                 <Button type="submit">{closedScope === "time" ? "Fechar horário" : "Fechar dia"}</Button>
               </div>
             </form>}
+            {affected && (
+              <div role="alert" className="mt-4 rounded-2xl border border-amber-400/50 bg-amber-400/10 p-4 text-sm">
+                <p className="font-medium">
+                  {affected.items.length === 1 ? "1 cliente já estava marcado nesse período." : `${affected.items.length} clientes já estavam marcados nesse período.`}
+                </p>
+                <p className="mt-1 text-muted">Avise cada um e depois cancele ou remarque na Agenda.</p>
+                <ul className="mt-3 divide-y divide-card-border">
+                  {affected.items.map((item) => {
+                    const when = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).format(new Date(item.starts_at));
+                    const link = typeof window === "undefined" ? "" : `${window.location.origin}/s/${staffStudio.slug}`;
+                    const text = `Oi, ${item.customer_name.split(" ")[0]}! ${staffStudio.name} aqui. Vamos precisar fechar no seu horário (${when}). Desculpa! Bora remarcar? Escolhe outro horário aqui: ${link}`;
+                    return (
+                      <li key={item.id} className="flex items-center justify-between gap-3 py-2">
+                        <span className="min-w-0">
+                          <span className="block truncate font-medium">{item.customer_name}</span>
+                          <span className="block text-xs text-muted">{when} · {item.service} · {item.artist}</span>
+                        </span>
+                        <a className="shrink-0 rounded-lg border border-accent/40 px-2.5 py-1 text-xs font-medium text-accent hover:bg-accent/10" href={whatsappUrl(item.customer_phone, text)} target="_blank" rel="noopener noreferrer">
+                          Avisar no WhatsApp
+                        </a>
+                      </li>
+                    );
+                  })}
+                </ul>
+                <button type="button" className="mt-2 text-xs text-muted underline" onClick={() => setAffected(null)}>Fechar aviso</button>
+              </div>
+            )}
             <ul className="mt-4 space-y-2">
               {closedDays.length === 0 && <li className="text-sm text-muted">Nenhum dia fechado pela frente.</li>}
               {closedDays.map((closed) => (
