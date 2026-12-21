@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Logo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -46,12 +45,11 @@ export default function CancelBookingPage() {
 
   return (
     <div className="mx-auto min-h-screen max-w-lg px-4 pb-16 pt-8">
-      <div className="sticky top-3 z-30 flex items-center justify-between gap-4 rounded-[22px] liquid liquid-bar px-4 py-2.5">
-        <Logo />
+      <div className="flex justify-end">
         <ThemeToggle />
       </div>
 
-      <div className="stencil-in mt-10">
+      <div className="stencil-in mt-2">
         {state === "loading" && (
           <div className="space-y-3" aria-busy="true">
             <span className="sr-only">Carregando agendamento</span>
@@ -112,6 +110,12 @@ export default function CancelBookingPage() {
           </>
         )}
       </div>
+      <p className="mt-10 text-center text-xs text-muted">
+        Agenda online por{" "}
+        <Link href="/" className="font-semibold text-foreground hover:text-accent">
+          MarcaInk
+        </Link>
+      </p>
     </div>
   );
 }
