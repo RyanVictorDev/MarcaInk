@@ -158,12 +158,13 @@ class BillingTest < ActionDispatch::IntegrationTest
     assert_equal 1, AbacateWebhookEvent.where(event_id: "log_repetido").count
   end
 
-  test "falha de cobrança deixa em atraso e renovação reativa" do
+  test "falha de cobrança deixa em atraso com tolerância e renovação reativa" do
     checkout("pro")
     send_legacy(event("subscription.completed", subscription_id: "subs_1"))
     send_legacy(event("subscription.payment_failed", subscription_id: "subs_1"))
     assert_equal "past_due", @studio.reload.subscription_status
-    refute @studio.subscription_active?
+    assert @studio.subscription_active?, "o link segue no ar nos dias de tolerância"
+    travel(Studio::PAST_DUE_GRACE_DAYS.days + 1.hour) { refute @studio.reload.subscription_active? }
     send_legacy(event("subscription.renewed", subscription_id: "subs_1"))
     assert_equal "active", @studio.reload.subscription_status
   end

@@ -74,6 +74,24 @@ Com `SMTP_ADDRESS` preenchido, a API manda o link de "esqueci minha senha" e a c
 
 `ALLOW_PASSWORD_RESET_PREVIEW=1` mostra o link de redefinição na própria tela quando não há SMTP. Serve só para testar na sua máquina: com isso ligado, quem souber o e-mail troca a senha da conta. Vem desligado e é ignorado em produção.
 
+## Lembrete do horário
+
+Um dia antes da sessão, o cliente recebe um lembrete com o link de cancelamento. O lembrete sai por e-mail quando o SMTP está configurado e pelo WhatsApp quando a API oficial está configurada. Cada sessão recebe no máximo um lembrete, e quem marcou com menos de 3 horas de antecedência não recebe.
+
+- **Rodar:** `bin/rails reminders:send` manda os lembretes que estão na hora. No Docker Compose, o serviço `reminders` roda isso a cada 15 minutos. Num servidor sem Docker, agende o mesmo comando no cron a cada 15 minutos.
+- **WhatsApp:** usa a WhatsApp Cloud API, da Meta. Preencha `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` e `WHATSAPP_REMINDER_TEMPLATE` no `.env`. O modelo precisa estar aprovado na Meta, em português (`pt_BR`), com 5 variáveis no corpo: `{{1}}` nome do cliente, `{{2}}` nome do lugar, `{{3}}` serviço, `{{4}}` dia e `{{5}}` hora. Exemplo de texto: "Oi, {{1}}! Lembrete do seu horário no {{2}}: {{3}}, dia {{4}} às {{5}}. Se não puder vir, responda esta mensagem."
+- **Sem a API:** no detalhe da sessão, na agenda, o botão "Lembrar no WhatsApp" abre o WhatsApp do celular ou do computador com a mensagem pronta para o cliente.
+
+## Quando o plano vence
+
+O dono nunca perde os dados: agenda, clientes e caixa continuam abertos. O que pausa é o link de agendamento.
+
+- **Teste grátis:** o dono recebe e-mail 3 dias e 1 dia antes do fim, e outro quando o link pausa. O painel mostra uma faixa nos últimos 3 dias.
+- **Cobrança que falhou:** o link continua no ar por 7 dias de tolerância. O dono recebe e-mail na hora, outro 2 dias antes de o link pausar e outro quando pausa. O painel mostra até quando o link fica no ar.
+- **Plano cancelado:** o acesso vai até o fim do período pago, com e-mail 3 dias antes.
+- **Renovação que não chegou:** se o aviso da AbacatePay se perder, o plano ativo ainda vale 5 dias depois do fim do período.
+- **Rodar:** `bin/rails billing:notify` manda os avisos que estão na hora (cada um sai uma vez). No Docker Compose, o serviço `reminders` roda junto com os lembretes, a cada 15 minutos. Os e-mails precisam do SMTP configurado.
+
 ## Segurança
 
 - Login, cadastro, redefinição de senha, horários públicos, agendamento e cancelamento têm limite de tentativas por IP.

@@ -1,0 +1,5 @@
+<p>Oi, <%= @owner.name.split.first %>!</p>
+<% @lines.each do |line| %>
+  <p><%= line %></p>
+<% end %>
+<p><a href="<%= @plans_url %>">Ver planos e pagamento</a></p>

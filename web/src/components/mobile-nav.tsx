@@ -16,6 +16,7 @@ import { useLiquidGlass } from "@/lib/liquid-glass";
 const SHORT: Record<string, string> = {
   "/app": "Início",
   "/app/agenda": "Agenda",
+  "/app/clientes": "Clientes",
   "/app/relatorio": "Caixa",
   "/app/servicos": "Serviços",
   "/app/tatuadores": "Equipe",
@@ -29,6 +30,7 @@ const COLUMNS: Record<number, string> = {
   5: "grid-cols-5",
   6: "grid-cols-6",
   7: "grid-cols-7",
+  8: "grid-cols-8",
 };
 
 type NavLink = { href: string; label: string; icon: typeof LayoutDashboard };

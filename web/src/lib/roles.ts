@@ -12,9 +12,9 @@ export const ASSIGNABLE_ROLES: { value: Exclude<StaffRole, "owner">; label: stri
 ];
 
 const NAV: Record<StaffRole, string[]> = {
-  owner: ["/app", "/app/agenda", "/app/relatorio", "/app/servicos", "/app/tatuadores", "/app/assinatura", "/app/config"],
-  lead: ["/app", "/app/agenda", "/app/relatorio", "/app/servicos", "/app/tatuadores", "/app/config"],
-  artist: ["/app", "/app/agenda", "/app/relatorio", "/app/config"],
+  owner: ["/app", "/app/agenda", "/app/clientes", "/app/relatorio", "/app/servicos", "/app/tatuadores", "/app/assinatura", "/app/config"],
+  lead: ["/app", "/app/agenda", "/app/clientes", "/app/relatorio", "/app/servicos", "/app/tatuadores", "/app/config"],
+  artist: ["/app", "/app/agenda", "/app/clientes", "/app/relatorio", "/app/config"],
 };
 
 export function asRole(value: string | null | undefined): StaffRole {

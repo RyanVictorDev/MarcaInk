@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_19_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_20_220000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -41,10 +41,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_120000) do
     t.datetime "updated_at", null: false
     t.integer "price_cents"
     t.boolean "price_confirmed", default: false, null: false
+    t.datetime "reminder_sent_at"
+    t.string "tattoo_placement"
+    t.string "tattoo_size"
     t.index ["artist_id", "starts_at"], name: "index_appointments_on_artist_id_and_starts_at"
     t.index ["artist_id"], name: "index_appointments_on_artist_id"
     t.index ["cancel_token"], name: "index_appointments_on_cancel_token", unique: true
     t.index ["service_id"], name: "index_appointments_on_service_id"
+    t.index ["starts_at"], name: "index_appointments_awaiting_reminder", where: "((reminder_sent_at IS NULL) AND ((status)::text = ANY ((ARRAY['pending'::character varying, 'confirmed'::character varying])::text[])))"
     t.index ["studio_id", "starts_at"], name: "index_appointments_on_studio_id_and_starts_at"
     t.index ["studio_id", "status", "starts_at"], name: "index_appointments_on_studio_status_starts"
     t.index ["studio_id"], name: "index_appointments_on_studio_id"
@@ -155,6 +159,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_120000) do
     t.string "abacate_customer_id"
     t.string "abacate_checkout_id"
     t.date "current_period_end"
+    t.datetime "past_due_since"
+    t.jsonb "billing_notices", default: {}, null: false
     t.index ["abacate_checkout_id"], name: "index_studios_on_abacate_checkout_id", unique: true, where: "(abacate_checkout_id IS NOT NULL)"
     t.index ["abacate_subscription_id"], name: "index_studios_on_abacate_subscription_id", unique: true, where: "(abacate_subscription_id IS NOT NULL)"
     t.index ["slug"], name: "index_studios_on_slug", unique: true
@@ -172,8 +178,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_120000) do
     t.datetime "updated_at", null: false
     t.boolean "account_owner", default: false, null: false
     t.boolean "bookable", default: true, null: false
+    t.integer "commission_percent"
     t.index ["studio_id", "email"], name: "index_users_on_studio_id_and_email", unique: true
     t.index ["studio_id"], name: "index_users_on_studio_id"
+    t.check_constraint "commission_percent IS NULL OR commission_percent >= 0 AND commission_percent <= 100", name: "users_commission_percent_range"
   end
 
   create_table "working_hours", force: :cascade do |t|

@@ -12,15 +12,16 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApiError, BookedAppointment, PublicStudioResponse, publicApi, Slot } from "@/lib/api";
 import { displayPhone, formatBrazilPhone, normalizePhone, validateBrazilPhone, validateEmail, validateNotes, validatePersonName } from "@/lib/validators";
+import { TATTOO_PLACEMENTS, TATTOO_SIZES } from "@/lib/tattoo";
 import { cn, formatDateTime, formatMoney } from "@/lib/utils";
 import { downloadIcs, googleCalendarUrl, whatsappUrl } from "@/lib/calendar";
 
 const steps = ["Serviço", "Artista", "Horário", "Seus dados"] as const;
 
-type Customer = { name: string; email: string; phone: string; notes: string };
-type FieldKey = keyof Customer | "consent";
+type Customer = { name: string; email: string; phone: string; notes: string; placement: string; size: string };
+type FieldKey = Exclude<keyof Customer, "placement" | "size"> | "consent";
 
-const emptyCustomer: Customer = { name: "", email: "", phone: "", notes: "" };
+const emptyCustomer: Customer = { name: "", email: "", phone: "", notes: "", placement: "", size: "" };
 
 function BookingTop() {
   return (
@@ -145,6 +146,8 @@ export default function PublicBookingPage() {
         customer_email: customer.email.trim().toLowerCase(),
         customer_phone: normalizePhone(customer.phone),
         notes: customer.notes.trim(),
+        tattoo_placement: customer.placement || null,
+        tattoo_size: customer.size || null,
       });
       setBooked(result.appointment);
     } catch (e) {
@@ -502,10 +505,49 @@ export default function PublicBookingPage() {
                 }}
                 onBlur={(e) => touch("phone", { ...customer, phone: formatBrazilPhone(e.target.value) })}
               />
+              <fieldset>
+                <legend className="mb-1.5 text-sm text-muted">Onde vai ser a tattoo? <span className="text-xs">(opcional)</span></legend>
+                <div className="flex flex-wrap gap-2">
+                  {TATTOO_PLACEMENTS.map((item) => (
+                    <button
+                      key={item.value}
+                      type="button"
+                      aria-pressed={customer.placement === item.value}
+                      onClick={() => setCustomer((prev) => ({ ...prev, placement: prev.placement === item.value ? "" : item.value }))}
+                      className={cn(
+                        "rounded-full border px-3 py-1.5 text-sm transition",
+                        customer.placement === item.value ? "border-accent bg-accent/15 text-accent" : "border-card-border text-muted hover:text-foreground"
+                      )}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+              <fieldset>
+                <legend className="mb-1.5 text-sm text-muted">Tamanho aproximado <span className="text-xs">(opcional)</span></legend>
+                <div className="grid grid-cols-2 gap-2">
+                  {TATTOO_SIZES.map((item) => (
+                    <button
+                      key={item.value}
+                      type="button"
+                      aria-pressed={customer.size === item.value}
+                      onClick={() => setCustomer((prev) => ({ ...prev, size: prev.size === item.value ? "" : item.value }))}
+                      className={cn(
+                        "rounded-xl border px-3 py-2 text-left text-sm transition",
+                        customer.size === item.value ? "border-accent bg-accent/15 text-accent" : "border-card-border text-muted hover:text-foreground"
+                      )}
+                    >
+                      <span className="block font-medium">{item.label}</span>
+                      <span className="block text-xs opacity-80">{item.hint}</span>
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
               <TextField
                 label="Ideia da tattoo"
                 name="notes"
-                placeholder="Opcional — estilo, local do corpo, referências"
+                placeholder="Opcional — estilo, referências, cores"
                 maxLength={500}
                 value={customer.notes}
                 error={showError("notes")}

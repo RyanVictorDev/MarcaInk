@@ -16,11 +16,11 @@ import { getToken } from "@/lib/auth-store";
 import { validateEmail, validatePassword } from "@/lib/validators";
 import { cn } from "@/lib/utils";
 
-type Artist = { id: number; name: string; email: string; color: string; role: StaffRole; account_owner?: boolean };
+type Artist = { id: number; name: string; email: string; color: string; role: StaffRole; account_owner?: boolean; commission_percent?: number | null };
 
 const COLORS = ["#f59e0b", "#e11d48", "#7c3aed", "#0284c7", "#059669", "#db2777", "#ca8a04", "#44403c"];
 
-const emptyForm = { name: "", email: "", password: "", color: COLORS[0], role: "artist" as StaffRole };
+const emptyForm = { name: "", email: "", password: "", color: COLORS[0], role: "artist" as StaffRole, commission: "" };
 
 function artistNameError(value: string) {
   const name = value.trim().replace(/\s+/g, " ");
@@ -41,6 +41,13 @@ function planLimitCopy(plan: string, limit: number, count: number) {
     return `O plano ${name} já está com o tatuador. Para cadastrar outro, mude para o ${nextPlan}.`;
   }
   return `O plano ${name} já está com os ${allowance}. Para cadastrar outro, mude para o ${nextPlan}.`;
+}
+
+function commissionError(value: string) {
+  if (value.trim() === "") return null;
+  const number = Number(value);
+  if (!Number.isInteger(number) || number < 0 || number > 100) return "Use um número de 0 a 100.";
+  return null;
 }
 
 export default function ArtistsPage() {
@@ -87,7 +94,7 @@ export default function ArtistsPage() {
   }
 
   function openEdit(artist: Artist) {
-    setForm({ name: artist.name, email: artist.email, password: "", color: artist.color, role: artist.role });
+    setForm({ name: artist.name, email: artist.email, password: "", color: artist.color, role: artist.role, commission: artist.commission_percent == null ? "" : String(artist.commission_percent) });
     setEditingId(artist.id);
     setFieldErrors({});
     setFormMode("edit");
@@ -111,9 +118,10 @@ export default function ArtistsPage() {
       name: artistNameError(form.name) ?? undefined,
       email: validateEmail(form.email) ?? undefined,
       password: form.password ? (validatePassword(form.password) ?? undefined) : undefined,
+      commission: commissionError(form.commission) ?? undefined,
     };
     setFieldErrors(next);
-    if (next.name || next.email || next.password) return;
+    if (next.name || next.email || next.password || next.commission) return;
 
     setSaving(true);
     const editing = artists.find((artist) => artist.id === editingId);
@@ -124,6 +132,7 @@ export default function ArtistsPage() {
         color: form.color,
         ...(form.password ? { password: form.password } : {}),
         ...(canAssign && !editing?.account_owner ? { role: form.role } : {}),
+        ...(canAssign ? { commission_percent: form.commission.trim() === "" ? null : Number(form.commission) } : {}),
       },
     };
     try {
@@ -219,6 +228,7 @@ export default function ArtistsPage() {
             <p className="mt-1 text-xs text-accent">
               {roleLabel(artist.role)}
               {artist.account_owner ? " · Sua conta" : ""}
+              {canAssign && artist.commission_percent != null ? ` · Comissão ${artist.commission_percent}%` : ""}
             </p>
             <div className="mt-4 flex gap-2">
               {(canAssign || (artist.role === "artist" && !artist.account_owner)) && (
@@ -278,6 +288,18 @@ export default function ArtistsPage() {
                 onChange={(value) => setForm((current) => ({ ...current, role: value as StaffRole }))}
               />
             </label>
+          )}
+          {canAssign && (
+            <Field
+              label="Comissão (%)"
+              name="artist-commission"
+              inputMode="numeric"
+              value={form.commission}
+              error={fieldErrors.commission}
+              placeholder="Ex.: 40"
+              hint="Quanto do valor recebido fica com essa pessoa. O Caixa calcula sozinho."
+              onChange={(e) => setForm((current) => ({ ...current, commission: e.target.value.replace(/\D/g, "").slice(0, 3) }))}
+            />
           )}
           <div>
             <p className="mb-1.5 text-sm text-muted">Cor na agenda</p>

@@ -1,0 +1,10 @@
+Oi, <%= @appointment.customer_name.split.first %>!
+
+Passando para lembrar do seu horário no <%= @studio.name %>.
+
+<%= @appointment.service.name %> com <%= @appointment.artist.name %>
+<%= @when %>
+<% if @studio.address.present? %><%= @studio.address %>
+<% end %>
+Não vai conseguir ir? Cancele por este link até <%= @studio.cancellation_hours %>h antes, assim o horário fica livre para outra pessoa:
+<%= @cancel_url %>

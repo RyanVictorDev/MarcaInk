@@ -27,14 +27,29 @@ class Studio < ApplicationRecord
   validates :plan, inclusion: { in: PLANS }
   validates :pending_plan, inclusion: { in: PLANS }, allow_nil: true
 
+  RENEWAL_GRACE_DAYS = 5
+  # Depois de uma cobrança que falhou, o link segue no ar por esses dias enquanto o dono resolve.
+  PAST_DUE_GRACE_DAYS = 7
+
   def subscription_active?
     case subscription_status
-    when "active" then true
+    # Se o aviso de cobrança da AbacatePay se perder, o plano não fica liberado para sempre:
+    # depois do fim do período ainda há alguns dias de tolerância.
+    when "active" then current_period_end.nil? || current_period_end >= Date.current - RENEWAL_GRACE_DAYS
     when "trialing" then trial_ends_at.nil? || trial_ends_at > Time.current
+    when "past_due" then past_due_since.present? && Time.current < past_due_deadline
     # Cancelou: segue com acesso até o fim do período que já pagou.
     when "cancelled" then current_period_end.present? && current_period_end >= Date.current
     else false
     end
+  end
+
+  def past_due_deadline
+    past_due_since && past_due_since + PAST_DUE_GRACE_DAYS.days
+  end
+
+  def account_owner
+    users.where(account_owner: true, active: true).first
   end
 
   def artists

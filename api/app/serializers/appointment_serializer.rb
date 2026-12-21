@@ -1,6 +1,6 @@
 # JSON de uma sessão para o painel. Usado pela agenda e pelos pagamentos.
 class AppointmentSerializer
-  FIELDS = %i[id starts_at ends_at status source customer_name customer_email customer_phone notes cancel_token price_cents price_confirmed].freeze
+  FIELDS = %i[id starts_at ends_at status source customer_name customer_email customer_phone notes cancel_token price_cents price_confirmed reminder_sent_at tattoo_placement tattoo_size].freeze
 
   def self.call(appointment, detail: false)
     new(appointment).as_json(detail: detail)

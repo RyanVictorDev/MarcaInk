@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Calendar, CreditCard, LayoutDashboard, LogOut, Receipt, Scissors, Settings, Users } from "lucide-react";
+import { Calendar, Contact, CreditCard, LayoutDashboard, LogOut, Receipt, Scissors, Settings, Users } from "lucide-react";
 import { ReactNode, useEffect } from "react";
 import { BookingAlertsButton, BookingAlertsProvider } from "@/components/booking-alerts";
 import { Logo } from "@/components/logo";
 import { MobileNav } from "@/components/mobile-nav";
+import { PlanBanner } from "@/components/plan-banner";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { ToastProvider } from "@/components/ui/toast";
@@ -18,6 +19,7 @@ import { useStaff } from "@/components/staff-context";
 const links = [
   { href: "/app", label: "Início", icon: LayoutDashboard },
   { href: "/app/agenda", label: "Agenda", icon: Calendar },
+  { href: "/app/clientes", label: "Clientes", icon: Contact },
   { href: "/app/relatorio", label: "Caixa", icon: Receipt },
   { href: "/app/servicos", label: "Serviços", icon: Scissors },
   { href: "/app/tatuadores", label: "Equipe", icon: Users },
@@ -88,6 +90,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <BookingAlertsButton />
             </div>
           )}
+          {allowed && <PlanBanner />}
           {allowed ? children : null}
         </main>
       </div>

@@ -1,0 +1,8 @@
+<p>Oi, <%= @appointment.customer_name.split.first %>!</p>
+<p>Passando para lembrar do seu horário no <strong><%= @studio.name %></strong>.</p>
+<p>
+  <%= @appointment.service.name %> com <%= @appointment.artist.name %><br>
+  <strong><%= @when %></strong>
+  <% if @studio.address.present? %><br><%= @studio.address %><% end %>
+</p>
+<p>Não vai conseguir ir? <a href="<%= @cancel_url %>">Cancele por aqui</a> até <%= @studio.cancellation_hours %>h antes, assim o horário fica livre para outra pessoa.</p>
