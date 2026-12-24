@@ -4,7 +4,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "MarcaInk — Agenda para estúdios de tatuagem",
-  description: "Agendamento online, painel do estúdio e assinatura via AbacatePay.",
+  description: "Agendamento online e painel para estúdios de tatuagem.",
 };
 
 const themeBoot = `(function(){try{var t=localStorage.getItem("marcaink-theme");if(t!=="light"&&t!=="dark")t="dark";var r=document.documentElement;r.dataset.theme=t;r.style.colorScheme=t;}catch(e){}})();`;
