@@ -2,19 +2,20 @@
 
 import { useParams } from "next/navigation";
 import { CSSProperties, FormEvent, useEffect, useMemo, useState } from "react";
-import { CalendarPlus, Download, Loader2, MapPin, MessageCircle, Phone } from "lucide-react";
+import { Loader2, MapPin, MessageCircle, Phone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, TextField } from "@/components/ui/field";
 import Link from "next/link";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { SaveToCalendar } from "@/components/save-to-calendar";
 import { MyBookings } from "@/components/my-bookings";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApiError, BookedAppointment, PublicStudioResponse, publicApi, Slot } from "@/lib/api";
 import { displayPhone, formatBrazilPhone, normalizePhone, validateBrazilPhone, validateEmail, validateNotes, validatePersonName } from "@/lib/validators";
 import { TATTOO_PLACEMENTS, TATTOO_SIZES } from "@/lib/tattoo";
 import { cn, formatDateTime, formatMoney } from "@/lib/utils";
-import { downloadIcs, googleCalendarUrl, whatsappUrl } from "@/lib/calendar";
+import { whatsappUrl } from "@/lib/calendar";
 
 const steps = ["Serviço", "Artista", "Horário", "Seus dados"] as const;
 
@@ -206,7 +207,7 @@ export default function PublicBookingPage() {
   if (!data.studio.booking_enabled) {
     return (
       <div className="mx-auto min-h-screen max-w-2xl px-4 pb-16 pt-8">
-        <BookingTop slug={slug} phone={data.studio.phone} />
+        <BookingTop slug={data.studio.my_bookings_enabled ? slug : undefined} phone={data.studio.phone} />
         <div className="stencil-in mt-2">
           <h1 className="text-3xl font-semibold">{data.studio.name}</h1>
           <p className="mt-4 text-muted">
@@ -261,12 +262,7 @@ export default function PublicBookingPage() {
         </Card>
 
         <div className="seq-in mt-4 grid gap-2" style={{ "--i": 4 } as CSSProperties}>
-          <Button href={googleCalendarUrl(event)} target="_blank" rel="noreferrer" size="lg">
-            <CalendarPlus className="h-5 w-5" /> Salvar no Google Agenda
-          </Button>
-          <Button variant="outline" onClick={() => downloadIcs(event, String(booked.id))}>
-            <Download className="h-4 w-4" /> Salvar no iPhone ou Outlook
-          </Button>
+          <SaveToCalendar event={event} token={booked.cancel_token} />
           {data.studio.phone && (
             <Button
               variant="outline"
@@ -298,7 +294,7 @@ export default function PublicBookingPage() {
 
   return (
     <div className="mx-auto min-h-screen max-w-2xl px-4 pb-16 pt-8">
-      <BookingTop slug={slug} phone={data.studio.phone} />
+      <BookingTop slug={data.studio.my_bookings_enabled ? slug : undefined} phone={data.studio.phone} />
       <div className="stencil-in mt-2">
         <h1 className="text-3xl font-semibold">{data.studio.name}</h1>
         <div className="mt-2 flex flex-wrap gap-4 text-sm text-muted">

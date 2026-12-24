@@ -51,7 +51,15 @@ class Studio < ApplicationRecord
     scope.order(:starts_at)
   end
 
+  # Acesso liberado (ACESSO_LIBERADO=1): ninguém é cobrado, o teste não vence e a equipe não tem limite.
+  # Serve para o piloto, antes de ligar a cobrança. Com a chave do AbacatePay, a cobrança normal volta sozinha.
+  def self.free_access?
+    ENV["ACESSO_LIBERADO"] == "1" && !AbacatePay::Client.configured?
+  end
+
   def subscription_active?
+    return true if Studio.free_access?
+
     case subscription_status
     # Se o aviso de cobrança da AbacatePay se perder, o plano não fica liberado para sempre:
     # depois do fim do período ainda há alguns dias de tolerância.
@@ -80,6 +88,7 @@ class Studio < ApplicationRecord
   TRIAL_ARTIST_LIMIT = 5
 
   def artist_limit
+    return nil if Studio.free_access?
     return TRIAL_ARTIST_LIMIT if subscription_status == "trialing" && plan == "solo"
 
     case plan

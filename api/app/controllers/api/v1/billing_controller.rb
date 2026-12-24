@@ -18,6 +18,10 @@ module Api
           return render json: { error: "Esse já é o seu plano atual." }, status: :unprocessable_content
         end
 
+        if Studio.free_access?
+          return render json: { error: "Os planos não estão disponíveis no momento." }, status: :unprocessable_content
+        end
+
         return mock_checkout(plan) unless AbacatePay::Client.configured?
 
         url = AbacatePay::Checkout.new(current_studio, current_user).call(plan)
@@ -71,6 +75,7 @@ module Api
           current_period_end: s.current_period_end,
           past_due_until: s.past_due_deadline,
           artist_count: s.artists.count,
+          free_access: Studio.free_access?,
           paid: s.abacate_subscription_id.present?,
           provider: AbacatePay::Client.configured? ? "abacatepay" : "mock"
         }

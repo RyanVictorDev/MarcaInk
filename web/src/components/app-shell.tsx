@@ -31,8 +31,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { studio, role } = useStaff();
-  const visible = links.filter((link) => allowedHrefs(role).includes(link.href));
-  const allowed = allowedHrefs(role).includes(pathname);
+  // Com o acesso liberado (piloto), a tela de planos some do painel até a cobrança ser ligada.
+  const hrefs = allowedHrefs(role).filter((href) => !(studio.free_access && href === "/app/assinatura"));
+  const visible = links.filter((link) => hrefs.includes(link.href));
+  const allowed = hrefs.includes(pathname);
 
   useEffect(() => {
     if (!allowed) router.replace("/app");

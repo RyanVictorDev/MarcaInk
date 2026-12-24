@@ -1,6 +1,6 @@
 // Links para o cliente guardar a sessão na agenda do celular.
 
-type CalendarEvent = {
+export type CalendarEvent = {
   title: string;
   startsAt: string;
   endsAt: string;
@@ -23,39 +23,35 @@ export function googleCalendarUrl(event: CalendarEvent) {
   return `https://calendar.google.com/calendar/render?${params}`;
 }
 
-function escapeIcs(value: string) {
-  return value.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\n/g, "\\n");
+export type Device = { ios: boolean; android: boolean; inApp: boolean };
+
+// O link do estúdio costuma ser aberto dentro do Instagram, que não salva na agenda.
+export function detectDevice(userAgent: string): Device {
+  return {
+    ios: /iPhone|iPad|iPod/.test(userAgent),
+    android: /Android/.test(userAgent),
+    inApp: /Instagram|FBAN|FBAV|TikTok|musical_ly|BytedanceWebview/i.test(userAgent),
+  };
 }
 
-// Arquivo .ics: abre direto no Calendário do iPhone e no Outlook.
-export function downloadIcs(event: CalendarEvent, uid: string) {
-  const lines = [
-    "BEGIN:VCALENDAR",
-    "VERSION:2.0",
-    "PRODID:-//MarcaInk//Agendamento//PT-BR",
-    "BEGIN:VEVENT",
-    `UID:${uid}@marcaink`,
-    `DTSTAMP:${stamp(new Date().toISOString())}`,
-    `DTSTART:${stamp(event.startsAt)}`,
-    `DTEND:${stamp(event.endsAt)}`,
-    `SUMMARY:${escapeIcs(event.title)}`,
-    event.location ? `LOCATION:${escapeIcs(event.location)}` : "",
-    event.details ? `DESCRIPTION:${escapeIcs(event.details)}` : "",
-    "BEGIN:VALARM",
-    "TRIGGER:-PT24H",
-    "ACTION:DISPLAY",
-    `DESCRIPTION:${escapeIcs(event.title)} amanhã`,
-    "END:VALARM",
-    "END:VEVENT",
-    "END:VCALENDAR",
-  ].filter(Boolean);
-  const blob = new Blob([lines.join("\r\n")], { type: "text/calendar;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = "sessao-tattoo.ics";
-  link.click();
-  URL.revokeObjectURL(url);
+// Dentro do Instagram, sai para o navegador (ou o app da agenda) do celular.
+function leaveApp(url: string, device: Device) {
+  if (!device.inApp) return url;
+  if (device.ios) return url.replace(/^http/, "x-safari-http");
+  if (device.android) {
+    const scheme = new URL(url).protocol.replace(":", "");
+    return `intent://${url.replace(/^https?:\/\//, "")}#Intent;scheme=${scheme};S.browser_fallback_url=${encodeURIComponent(url)};end`;
+  }
+  return url;
+}
+
+export function googleCalendarLink(event: CalendarEvent, device: Device) {
+  return leaveApp(googleCalendarUrl(event), device);
+}
+
+// Arquivo .ics servido pela API: abre direto no Calendário do iPhone e no Outlook.
+export function icsLink(token: string, device: Device) {
+  return leaveApp(`${window.location.origin}/api/v1/public/bookings/calendar/${token}`, device);
 }
 
 export function whatsappUrl(phone: string, text: string) {

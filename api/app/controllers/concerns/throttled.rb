@@ -13,6 +13,13 @@ module Throttled
       ActiveSupport::Cache::MemoryStore.new
     end
 
+  # Na Railway todo mundo chega pelo mesmo proxy, e sem isto os clientes dividiriam um limite só.
+  # Ligue TRUST_REAL_IP só quando a API não tem endereço público: a borda preenche o X-Real-IP.
+  def self.client_ip(request)
+    real_ip = request.headers["X-Real-IP"].presence if ENV["TRUST_REAL_IP"] == "1"
+    real_ip || request.remote_ip
+  end
+
   class_methods do
     def throttle(to:, within:, only:, name: nil)
       rate_limit(
@@ -20,6 +27,7 @@ module Throttled
         within: within,
         only: only,
         name: name,
+        by: -> { Throttled.client_ip(request) },
         store: STORE,
         with: -> { render json: { error: "Muitas tentativas. Espere um pouco e tente de novo." }, status: :too_many_requests }
       )

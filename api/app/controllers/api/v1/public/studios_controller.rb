@@ -22,7 +22,9 @@ module Api
               instagram: studio.instagram,
               cancellation_policy: studio.cancellation_policy,
               no_show_fee_percent: studio.no_show_fee_percent,
-              booking_enabled: studio.subscription_active?
+              booking_enabled: studio.subscription_active?,
+              # "Meus horários" manda um código por e-mail; sem e-mail configurado, o botão não aparece.
+              my_bookings_enabled: MailSettings.configured?
             },
             services: studio.services.active.order(:name).map { |s| service_json(s) },
             artists: studio.online_artists.sort_by(&:name).map { |a| { id: a.id, name: a.name, color: a.color } }

@@ -99,7 +99,7 @@ export type Slot = { starts_at: string; ends_at: string; label: string };
 export type BookedAppointment = { id: number; starts_at: string; ends_at: string; cancel_token: string; studio_name: string };
 
 export type PublicStudioResponse = {
-  studio: { name: string; slug: string; address?: string; phone?: string; instagram?: string; cancellation_policy?: string; no_show_fee_percent?: number; booking_enabled: boolean };
+  studio: { name: string; slug: string; address?: string; phone?: string; instagram?: string; cancellation_policy?: string; no_show_fee_percent?: number; booking_enabled: boolean; my_bookings_enabled?: boolean };
   services: { id: number; name: string; kind: string; duration_minutes: number; price_from_cents: number }[];
   artists: { id: number; name: string; color: string }[];
 };
@@ -126,6 +126,7 @@ export type Studio = {
   subscription_active?: boolean;
   paused_artists?: string[];
   artist_limit?: number | null;
+  free_access?: boolean;
   cancellation_policy?: string;
   auto_complete?: boolean;
   auto_payment_method?: string | null;

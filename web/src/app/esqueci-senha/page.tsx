@@ -12,6 +12,17 @@ import { roleLabel } from "@/lib/roles";
 import { validateEmail } from "@/lib/validators";
 
 type PreviewLink = { name: string; role: string; url: string };
+// O link vem com o endereço configurado na API (WEB_ORIGIN). Abrindo por outro
+// endereço (celular, túnel), o caminho relativo leva para a mesma página.
+function localPath(url: string) {
+  try {
+    const parsed = new URL(url);
+    return `${parsed.pathname}${parsed.search}`;
+  } catch {
+    return url;
+  }
+}
+
 type ForgotResponse = { message: string; preview?: PreviewLink[] };
 
 export default function ForgotPasswordPage() {
@@ -67,7 +78,7 @@ export default function ForgotPasswordPage() {
                 {preview.map((studio) => (
                   <Link
                     key={studio.url}
-                    href={studio.url}
+                    href={localPath(studio.url)}
                     className="flex w-full items-center justify-between gap-3 rounded-xl border border-card-border bg-surface-muted px-4 py-3 text-left transition hover:border-accent/70"
                   >
                     <span>

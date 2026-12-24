@@ -10,6 +10,7 @@ class BillingNotifier
 
   def self.run(now: Time.current)
     return 0 unless MailSettings.configured?
+    return 0 if Studio.free_access?
 
     plan_notices = Studio.where(subscription_status: %w[trialing past_due cancelled]).find_each.sum { |studio| new(studio, now).call }
     team_notices = Studio.where(plan: %w[solo studio]).where.not(subscription_status: "trialing")

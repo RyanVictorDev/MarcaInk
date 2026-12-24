@@ -16,7 +16,7 @@ function daysUntil(iso: string) {
 // Avisa o dono no painel quando o link de agendamento parou ou está para parar.
 export function PlanBanner() {
   const { studio, role } = useStaff();
-  if (role !== "owner") return null;
+  if (role !== "owner" || studio.free_access) return null;
 
   let tone: "warn" | "stop" | null = null;
   let text = "";

@@ -115,7 +115,7 @@ module Api
 
       def studio_json(studio)
         studio.as_json(only: %i[id name slug phone address instagram cancellation_policy cancellation_hours buffer_minutes min_booking_hours auto_complete auto_payment_method no_show_fee_percent pix_key subscription_status plan pending_plan trial_ends_at current_period_end past_due_since])
-          .merge(subscription_active: studio.subscription_active?, paused_artists: studio.paused_artists.order(:created_at).pluck(:name), artist_limit: studio.artist_limit)
+          .merge(subscription_active: studio.subscription_active?, paused_artists: studio.paused_artists.order(:created_at).pluck(:name), artist_limit: studio.artist_limit, free_access: Studio.free_access?)
       end
 
       def default_policy

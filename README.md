@@ -68,6 +68,8 @@ O site fica em [http://127.0.0.1:3042](http://127.0.0.1:3042) e a API em [http:/
 **Conta demo:** `demo@marcaink.app` / `demo12345`  
 **Agenda pública:** `/s/black-needle`
 
+Para subir na Railway, veja [docs/railway.md](docs/railway.md).
+
 ## E-mail
 
 Com `SMTP_ADDRESS` preenchido, a API manda o link de "esqueci minha senha" e a confirmação de agendamento para o cliente, com o link de cancelamento (`/cancelar/<token>`). Sem SMTP, nenhum e-mail sai; a tela de confirmação mostra o link de cancelamento.
