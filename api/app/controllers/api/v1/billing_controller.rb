@@ -19,7 +19,7 @@ module Api
         end
 
         if Studio.free_access?
-          return render json: { error: "Seu acesso já está liberado, sem cobrança." }, status: :unprocessable_content
+          return render json: { error: "Os planos não estão disponíveis no momento." }, status: :unprocessable_content
         end
 
         return mock_checkout(plan) unless AbacatePay::Client.configured?

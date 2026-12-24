@@ -117,19 +117,6 @@ export default function AssinaturaPage() {
     );
   }
 
-  if (billing.free_access) {
-    return (
-      <div className="space-y-6">
-        <h1 className="text-3xl font-semibold">Plano</h1>
-        <Card>
-          <p className="text-sm text-muted">Situação</p>
-          <p className="mt-1 text-2xl font-semibold">Acesso liberado</p>
-          <p className="mt-2 text-sm text-muted">Seu estúdio está usando o MarcaInk completo, sem cobrança e sem prazo de teste.</p>
-        </Card>
-      </div>
-    );
-  }
-
   const status = billing.subscription_status;
   const cancelledWithAccess = status === "cancelled" && billing.subscription_active && billing.current_period_end;
 

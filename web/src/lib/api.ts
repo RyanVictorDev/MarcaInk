@@ -164,6 +164,5 @@ export type Billing = {
   past_due_until?: string | null;
   artist_count?: number;
   paid: boolean;
-  free_access?: boolean;
   provider: "abacatepay" | "mock";
 };

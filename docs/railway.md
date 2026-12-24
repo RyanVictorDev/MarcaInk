@@ -35,6 +35,7 @@ Não use `ALLOW_PASSWORD_RESET_PREVIEW`: em produção ele é ignorado de propó
 ## Piloto sem cobrança e sem e-mail
 
 - Com `ACESSO_LIBERADO=1` e sem chave do AbacatePay, nenhum estúdio paga, o teste não vence e não há limite de equipe. Vale para **qualquer** conta criada no site.
+- O painel não mostra nada sobre isso: a tela "Plano" some do menu e volta quando a cobrança for ligada.
 - Se alguém esquecer a senha, gere o link no serviço `api` e mande para a pessoa (vale 30 minutos):
   `bin/rails 'accounts:reset_link[email@exemplo.com]'`
 
