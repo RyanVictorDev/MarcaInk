@@ -12,7 +12,7 @@ export function SaveToCalendar({ event, token }: { event: CalendarEvent; token: 
   const [opened, setOpened] = useState(false);
   const [device] = useState(() => detectDevice(navigator.userAgent));
 
-  const google = { label: "Google Agenda", href: googleCalendarLink(event, device), newTab: !device.inApp };
+  const google = { label: "Google Agenda", href: googleCalendarLink(event, device), newTab: !device.inApp && !device.android };
   const apple = { label: device.ios ? "calendário do iPhone" : "iPhone ou Outlook", href: icsLink(token, device), newTab: false };
   const [main, other] = device.ios ? [apple, google] : [google, apple];
 
