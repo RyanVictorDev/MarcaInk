@@ -9,12 +9,19 @@ import { cn } from "@/lib/utils";
 // O passo mais importante depois de marcar: guardar na agenda do celular, que avisa o
 // cliente antes da sessão. O botão principal muda conforme o aparelho.
 export function SaveToCalendar({ event, token }: { event: CalendarEvent; token: string }) {
-  const [opened, setOpened] = useState(false);
+  const [opened, setOpened] = useState<"google" | "file" | null>(null);
   const [device] = useState(() => detectDevice(navigator.userAgent));
 
-  const google = { label: "Google Agenda", href: googleCalendarLink(event, device), newTab: !device.inApp && !device.android };
-  const apple = { label: device.ios ? "calendário do iPhone" : "iPhone ou Outlook", href: icsLink(token, device), newTab: false };
-  const [main, other] = device.ios ? [apple, google] : [google, apple];
+  const google = { kind: "google" as const, label: "Google Agenda", href: googleCalendarLink(event, device), newTab: !device.inApp && !device.android };
+  const phone = {
+    kind: "file" as const,
+    label: device.ios ? "calendário do iPhone" : device.android ? "calendário do celular" : "iPhone ou Outlook",
+    href: icsLink(token, device),
+    newTab: false,
+  };
+  const [main, other] = device.ios ? [phone, google] : [google, phone];
+  // No Android o arquivo é baixado, e quem abre o calendário do celular é o toque nele.
+  const downloaded = opened === "file" && device.android;
 
   return (
     <section
@@ -26,15 +33,17 @@ export function SaveToCalendar({ event, token }: { event: CalendarEvent; token: 
     >
       <h2 id="salvar-agenda" className="flex items-center justify-center gap-2 text-lg font-semibold">
         {opened ? <Check className="h-5 w-5 text-accent" aria-hidden /> : <BellRing className="h-5 w-5 text-accent" aria-hidden />}
-        {opened ? "Confirme na agenda que abriu" : "Falta só salvar na agenda"}
+        {downloaded ? "Agora abra o arquivo baixado" : opened ? "Confirme na agenda que abriu" : "Falta só salvar na agenda"}
       </h2>
       <p className="mt-1 text-sm text-muted" role="status">
-        {opened
+        {downloaded
+          ? "Toque em agendamento.ics no aviso de download e salve no seu calendário. Se não achar, tire um print desta tela."
+          : opened
           ? "Toque em salvar por lá para guardar. Se não abriu, tente de novo ou tire um print desta tela."
           : "Assim o seu celular te avisa antes da sessão e você não perde o horário."}
       </p>
       <div className="mt-4 grid gap-2">
-        {[main, other].map(({ label, href, newTab }, index) => (
+        {[main, other].map(({ kind, label, href, newTab }, index) => (
           <Button
             key={label}
             href={href}
@@ -43,9 +52,9 @@ export function SaveToCalendar({ event, token }: { event: CalendarEvent; token: 
             size={index === 0 ? "lg" : "md"}
             variant={index === 0 && !opened ? "primary" : "outline"}
             className="min-h-11"
-            onClick={() => setOpened(true)}
+            onClick={() => setOpened(kind)}
           >
-            {index === 0 && <CalendarPlus className="h-5 w-5" />} {opened && index === 0 ? "Abrir de novo" : `Salvar no ${label}`}
+            {index === 0 && <CalendarPlus className="h-5 w-5" />} {opened === kind ? (kind === "file" && downloaded ? "Baixar de novo" : "Abrir de novo") : `Salvar no ${label}`}
           </Button>
         ))}
       </div>
