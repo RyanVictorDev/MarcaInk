@@ -7,6 +7,12 @@ module Api
       throttle to: 10, within: 15.minutes, only: %i[show update], name: "reset"
 
       def forgot
+        # Sem e-mail configurado em produção, avisa em vez de dizer que mandou. A resposta é
+        # a mesma para qualquer e-mail. O link sai por `bin/rails accounts:reset_link`.
+        if Rails.env.production? && !smtp_configured?
+          return render json: { error: "A troca de senha por e-mail ainda não está disponível. Fale com o MarcaInk para receber um link." }, status: :service_unavailable
+        end
+
         email = params[:email].to_s.downcase.strip
         links = active_accounts(email).map { |user| reset_link(user) }
 

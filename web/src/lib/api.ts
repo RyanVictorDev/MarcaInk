@@ -126,6 +126,7 @@ export type Studio = {
   subscription_active?: boolean;
   paused_artists?: string[];
   artist_limit?: number | null;
+  free_access?: boolean;
   cancellation_policy?: string;
   auto_complete?: boolean;
   auto_payment_method?: string | null;
@@ -163,5 +164,6 @@ export type Billing = {
   past_due_until?: string | null;
   artist_count?: number;
   paid: boolean;
+  free_access?: boolean;
   provider: "abacatepay" | "mock";
 };
