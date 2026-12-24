@@ -27,9 +27,15 @@ export function Field({ label, error, hint, id, className, ...props }: Common & 
         className={cn(error && "border-red-400/80 focus:border-red-400 focus:ring-red-400/25", className)}
         {...props}
       />
-      <FieldMessage id={messageId} error={error} hint={hint} />
+      <FieldMessage id={messageId} error={error} hint={hint} counter={limitCounter(props.value, props.maxLength)} />
     </div>
   );
+}
+
+// Perto do limite, mostra quanto falta: o campo para de aceitar letras e a pessoa entende por quê.
+function limitCounter(value: unknown, max?: number) {
+  if (typeof value !== "string" || !max || value.length < max * 0.75) return undefined;
+  return `${value.length}/${max}`;
 }
 
 export function TextField({
@@ -65,17 +71,20 @@ export function TextField({
   );
 }
 
-function FieldMessage({ id, error, hint }: { id: string; error?: string; hint?: string }) {
+function FieldMessage({ id, error, hint, counter }: { id: string; error?: string; hint?: string; counter?: string }) {
+  const count = counter && <span className="float-right ml-3 tabular-nums text-muted">{counter}</span>;
   if (error) {
     return (
-      <p id={id} role="alert" className="mt-1.5 text-xs text-danger">
+      <p id={id} role="alert" className="mt-1.5 flow-root text-xs text-danger">
+        {count}
         {error}
       </p>
     );
   }
-  if (hint) {
+  if (hint || count) {
     return (
-      <p id={id} className="mt-1.5 text-xs text-muted">
+      <p id={id} className="mt-1.5 flow-root text-xs text-muted">
+        {count}
         {hint}
       </p>
     );

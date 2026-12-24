@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { MouseEvent, useEffect, useState } from "react";
 import { Logo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -66,9 +65,6 @@ export function HomeHeader() {
               {section.label}
             </a>
           ))}
-          <Link href="/s/black-needle" className="nav-ink">
-            Demo pública
-          </Link>
         </nav>
         <div className="flex items-center gap-2">
           <ThemeToggle />

@@ -238,6 +238,7 @@ export default function ServicosPage() {
         <form className="grid gap-4" noValidate onSubmit={onSubmit}>
           <Field
             label="Nome"
+            maxLength={80}
             name="name"
             autoFocus
             value={name}

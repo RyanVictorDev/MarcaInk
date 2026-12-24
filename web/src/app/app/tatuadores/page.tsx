@@ -260,6 +260,7 @@ export default function ArtistsPage() {
         <form className="space-y-4" noValidate onSubmit={saveArtist}>
           <Field
             label="Nome"
+            maxLength={60}
             name="artist-name"
             value={form.name}
             error={fieldErrors.name}
@@ -268,6 +269,7 @@ export default function ArtistsPage() {
           />
           <Field
             label="E-mail"
+            maxLength={120}
             name="artist-email"
             type="email"
             value={form.email}
