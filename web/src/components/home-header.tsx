@@ -66,9 +66,6 @@ export function HomeHeader() {
               {section.label}
             </a>
           ))}
-          <Link href="/s/black-needle" className="nav-ink">
-            Demo pública
-          </Link>
         </nav>
         <div className="flex items-center gap-2">
           <ThemeToggle />
