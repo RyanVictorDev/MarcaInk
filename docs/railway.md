@@ -6,7 +6,7 @@ Um projeto com quatro serviços, todos puxando a `main`:
 |---|---|---|---|
 | `Postgres` | — | banco da própria Railway | não |
 | `api` | `/api` | `/api/railway.json` | **não** (só rede interna, porta 3041) |
-| `lembretes` | `/api` | `/api/railway.lembretes.json` | não (roda a cada 15 minutos) |
+| `lembretes` | `/api` | `/api/railway.lembretes.json` | não (roda de hora em hora) |
 | `web` | `/web` | `/web/railway.json` | sim, porta 3042 |
 
 ## Variáveis
@@ -21,6 +21,7 @@ Um projeto com quatro serviços, todos puxando a `main`:
 | `WEB_ORIGIN` | `https://` + domínio do `web` |
 | `CORS_ORIGINS` | o mesmo do `WEB_ORIGIN` |
 | `TRUST_REAL_IP` | `1` |
+| `PORT` | `3041` (só na `api`; sem isso a checagem de saúde da Railway falha) |
 | `ACESSO_LIBERADO` | `1` durante o piloto |
 
 `web` (precisam existir **antes** do build):
@@ -28,6 +29,7 @@ Um projeto com quatro serviços, todos puxando a `main`:
 | Variável | Valor |
 |---|---|
 | `NEXT_PUBLIC_API_URL` | `same-origin` |
+| `PORT` | `3042` |
 | `API_PROXY_URL` | `http://api.railway.internal:3041` |
 
 Não use `ALLOW_PASSWORD_RESET_PREVIEW`: em produção ele é ignorado de propósito.

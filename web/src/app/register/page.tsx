@@ -30,6 +30,11 @@ function slugify(value: string) {
     .replace(/^-|-$/g, "");
 }
 
+// Enquanto digita, mantém o hífen do fim: senão "estudio-teste" vira "estudioteste".
+function slugTyping(value: string) {
+  return slugify(`${value}x`).slice(0, -1);
+}
+
 type FormState = {
   studioName: string;
   slug: string;
@@ -153,7 +158,7 @@ export default function RegisterPage() {
             hint={`Seu link: /s/${form.slug || "seu-studio"}`}
             onChange={(e) => {
               setSlugEdited(true);
-              update("slug", slugify(e.target.value));
+              update("slug", slugTyping(e.target.value));
             }}
             onBlur={(e) => blur("slug", e.target.value)}
           />
