@@ -12,7 +12,7 @@ import { SaveToCalendar } from "@/components/save-to-calendar";
 import { MyBookings } from "@/components/my-bookings";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApiError, BookedAppointment, PublicStudioResponse, publicApi, Slot } from "@/lib/api";
-import { displayPhone, formatBrazilPhone, normalizePhone, validateBrazilPhone, validateEmail, validateNotes, validatePersonName } from "@/lib/validators";
+import { PHONE_TOO_LONG, displayPhone, formatBrazilPhone, normalizePhone, validateBrazilPhone, validateEmail, validateNotes, validatePersonName } from "@/lib/validators";
 import { TATTOO_PLACEMENTS, TATTOO_SIZES } from "@/lib/tattoo";
 import { cn, formatDateTime, formatMoney } from "@/lib/utils";
 import { whatsappUrl } from "@/lib/calendar";
@@ -555,7 +555,7 @@ export default function PublicBookingPage() {
                   setCustomer(next);
                   if (raw.length > 13) {
                     setTouched((prev) => ({ ...prev, phone: true }));
-                    setFieldErrors((prev) => ({ ...prev, phone: "Esse número está longo demais." }));
+                    setFieldErrors((prev) => ({ ...prev, phone: PHONE_TOO_LONG }));
                   } else if (touched.phone) {
                     touch("phone", next);
                   }

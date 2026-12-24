@@ -9,7 +9,7 @@ import { Modal } from "@/components/ui/modal";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApiError, api } from "@/lib/api";
 import { getToken } from "@/lib/auth-store";
-import { parsePriceToCents, validateDuration, validateServiceName } from "@/lib/validators";
+import { parsePriceToCents, PRICE_MAX_LENGTH, validateDuration, validateServiceName } from "@/lib/validators";
 import { Select } from "@/components/ui/select";
 import { formatMoney } from "@/lib/utils";
 
@@ -119,7 +119,13 @@ export default function ServicosPage() {
     const nameError = validateServiceName(name);
     const durationError = validateDuration(duration);
     const parsedPrice = parsePriceToCents(price);
+    const cleanName = name.trim().replace(/\s+/g, " ");
+    const current = services.find((service) => service.id === editingId);
+    const repeated = services.some(
+      (service) => service.id !== editingId && service.active && service.name.toLowerCase() === cleanName.toLowerCase()
+    );
     if (nameError) next.name = nameError;
+    else if (repeated && current?.name !== cleanName) next.name = "Já existe um serviço com esse nome. Use outro para o cliente não confundir.";
     if (durationError) next.duration_minutes = durationError;
     if ("error" in parsedPrice) next.price_from_cents = parsedPrice.error;
     setFieldErrors(next);
@@ -127,7 +133,7 @@ export default function ServicosPage() {
 
     const payload = {
       service: {
-        name: name.trim().replace(/\s+/g, " "),
+        name: cleanName,
         kind,
         duration_minutes: Number(duration),
         price_from_cents: parsedPrice.cents,
@@ -279,6 +285,7 @@ export default function ServicosPage() {
             label="Preço a partir de"
             name="price"
             inputMode="decimal"
+            maxLength={PRICE_MAX_LENGTH}
             value={price}
             error={fieldErrors.price_from_cents}
             placeholder="Sob consulta"

@@ -9,7 +9,7 @@ import { TimePicker } from "@/components/ui/time-picker";
 import { useToast } from "@/components/ui/toast";
 import { ApiError, api } from "@/lib/api";
 import { getToken } from "@/lib/auth-store";
-import { formatBrazilPhone, parsePriceToCents, validateBrazilPhone, validateEmail, validateNotes, validatePersonName } from "@/lib/validators";
+import { formatBrazilPhone, parsePriceToCents, PRICE_MAX_LENGTH, validateBrazilPhone, validateEmail, validateNotes, validatePersonName } from "@/lib/validators";
 import { formatDateTime } from "@/lib/utils";
 
 type ServiceOption = { id: number; name: string; price_from_cents: number; active: boolean };
@@ -202,6 +202,7 @@ export function EncaixeForm({ role, onCreated }: Props) {
         label="Valor"
         name="price"
         inputMode="decimal"
+        maxLength={PRICE_MAX_LENGTH}
         value={price}
         error={errors.price}
         placeholder="A confirmar"

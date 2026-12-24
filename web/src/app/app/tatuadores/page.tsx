@@ -25,7 +25,7 @@ const emptyForm = { name: "", email: "", password: "", color: COLORS[0], role: "
 function artistNameError(value: string) {
   const name = value.trim().replace(/\s+/g, " ");
   if (name.length < 2) return "Informe o nome.";
-  if (name.length > 60) return "O nome está longo demais.";
+  if (name.length > 60) return "O nome pode ter no máximo 60 caracteres.";
   if (!/^[\p{L}0-9][\p{L}0-9 .'\-]*$/u.test(name)) return "Use letras no nome.";
   return null;
 }

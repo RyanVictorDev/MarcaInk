@@ -43,8 +43,8 @@ module ContactValidation
   def person_name_error(value)
     name = value.to_s.strip.gsub(/\s+/, " ")
     return "não pode ficar em branco" if name.blank?
-    return "está muito curto" if name.length < 5
-    return "está muito longo" if name.length > 80
+    return "precisa ter pelo menos 5 letras" if name.length < 5
+    return "pode ter no máximo 80 caracteres" if name.length > 80
     return "deve conter apenas letras" unless name.match?(/\A[\p{L}][\p{L}'’.\- ]+\z/)
 
     parts = name.split
@@ -56,8 +56,8 @@ module ContactValidation
   def place_name_error(value)
     name = value.to_s.strip.gsub(/\s+/, " ")
     return "não pode ficar em branco" if name.blank?
-    return "está muito curto" if name.length < 2
-    return "está muito longo" if name.length > 80
+    return "precisa ter pelo menos 2 caracteres" if name.length < 2
+    return "pode ter no máximo 80 caracteres" if name.length > 80
     return "tem caracteres inválidos" unless name.match?(/\A[\p{L}0-9][\p{L}0-9 .&'’\-]{0,79}\z/)
 
     nil

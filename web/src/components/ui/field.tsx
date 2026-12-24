@@ -27,7 +27,7 @@ export function Field({ label, error, hint, id, className, ...props }: Common & 
         className={cn(error && "border-red-400/80 focus:border-red-400 focus:ring-red-400/25", className)}
         {...props}
       />
-      <FieldMessage id={messageId} error={error} hint={hint} counter={limitCounter(props.value, props.maxLength)} />
+      <FieldMessage id={messageId} error={error} hint={hint} counter={props.inputMode === "decimal" ? undefined : limitCounter(props.value, props.maxLength)} />
     </div>
   );
 }
