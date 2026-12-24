@@ -119,8 +119,21 @@ class PublicBookingTest < ActionDispatch::IntegrationTest
     assert_equal "confirmed", Appointment.find_by!(cancel_token: token).status
   end
 
+  test "e-mail só é obrigatório quando o envio de e-mail está ligado" do
+    book(local_time(@studio, @day, 14), customer_email: "")
+    assert_response :created
+    book(local_time(@studio, @day, 10), customer_email: "incompleto@")
+    assert_response :unprocessable_entity
+
+    ENV["SMTP_ADDRESS"] = "smtp.example.com"
+    book(local_time(@studio, @day, 10), customer_email: "")
+    assert_response :unprocessable_entity
+  ensure
+    ENV.delete("SMTP_ADDRESS")
+  end
+
   test "limita tentativas de marcação" do
-    10.times { |i| book(local_time(@studio, @day, 10) + (i * 30).minutes) }
+    40.times { |i| book(local_time(@studio, @day, 10) + (i * 30).minutes) }
     book(local_time(@studio, @day, 16))
     assert_response :too_many_requests
   end

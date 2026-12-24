@@ -99,6 +99,7 @@ export default function RegisterPage() {
             slug: form.slug,
             phone: form.phone ? normalizePhone(form.phone) : "",
           },
+          timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
           owner_name: form.ownerName.trim(),
           email: form.email.trim().toLowerCase(),
           password: form.password,

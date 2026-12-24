@@ -23,6 +23,9 @@ type Customer = { name: string; email: string; phone: string; notes: string; pla
 type FieldKey = Exclude<keyof Customer, "placement" | "size"> | "consent";
 type FeeDue = { amount_cents: number; pix_key?: string | null; phone?: string | null };
 
+// Quantos dias a agenda mostra. A API aceita no máximo 31 por consulta.
+const DAYS_AHEAD = 30;
+
 const emptyCustomer: Customer = { name: "", email: "", phone: "", notes: "", placement: "", size: "" };
 
 // O link é do estúdio: nada de menu do MarcaInk no topo, só o tema. A marca fica discreta no rodapé.
@@ -54,6 +57,9 @@ export default function PublicBookingPage() {
   const [artistId, setArtistId] = useState<number | null>(null);
   const [slots, setSlots] = useState<Slot[]>([]);
   const [slotsLoading, setSlotsLoading] = useState(false);
+  const [slotsFailed, setSlotsFailed] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
+  const [offline, setOffline] = useState(false);
   const [startsAt, setStartsAt] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [slotsVersion, setSlotsVersion] = useState(0);
@@ -67,8 +73,15 @@ export default function PublicBookingPage() {
   const [touched, setTouched] = useState<Partial<Record<FieldKey, boolean>>>({});
 
   useEffect(() => {
-    publicApi.studio(slug).then(setData).catch(() => setError("Estúdio não encontrado"));
-  }, [slug]);
+    publicApi
+      .studio(slug)
+      .then(setData)
+      .catch((e) => {
+        // Só o 404 quer dizer que o estúdio não existe; o resto é internet ou servidor.
+        if (e instanceof ApiError && e.status === 404) setError("Estúdio não encontrado");
+        else setOffline(true);
+      });
+  }, [slug, loadAttempt]);
 
   const service = useMemo(() => data?.services.find((s) => s.id === serviceId), [data, serviceId]);
   const [pickedDay, setPickedDay] = useState("");
@@ -98,17 +111,18 @@ export default function PublicBookingPage() {
     if (!serviceId || !artistId) return;
     let cancelled = false;
     setSlotsLoading(true);
+    setSlotsFailed(false);
     setSlots([]);
     setStartsAt(null);
     const now = new Date();
-    const from = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    const day = (offset: number) => new Date(now.getTime() - now.getTimezoneOffset() * 60000 + offset * 86400000).toISOString().slice(0, 10);
     publicApi
-      .slots(slug, { artist_id: String(artistId), service_id: String(serviceId), from })
+      .slots(slug, { artist_id: String(artistId), service_id: String(serviceId), from: day(0), to: day(DAYS_AHEAD) })
       .then((r) => {
         if (!cancelled) setSlots(r.slots);
       })
       .catch(() => {
-        if (!cancelled) setSlots([]);
+        if (!cancelled) setSlotsFailed(true);
       })
       .finally(() => {
         if (!cancelled) setSlotsLoading(false);
@@ -118,10 +132,13 @@ export default function PublicBookingPage() {
     };
   }, [slug, serviceId, artistId, slotsVersion]);
 
+  // Sem envio de e-mail ligado, o endereço não serve para nada: não trava quem quer marcar.
+  const emailOptional = data?.studio.email_required === false;
+
   function errorsFor(values: Customer, accepted: boolean) {
     return {
       name: validatePersonName(values.name) ?? undefined,
-      email: validateEmail(values.email) ?? undefined,
+      email: emailOptional && !values.email.trim() ? undefined : validateEmail(values.email) ?? undefined,
       phone: validateBrazilPhone(values.phone) ?? undefined,
       notes: validateNotes(values.notes) ?? undefined,
       consent: accepted ? undefined : "Autorize o uso dos dados para concluir o agendamento.",
@@ -184,6 +201,26 @@ export default function PublicBookingPage() {
       <div className="mx-auto min-h-screen max-w-2xl px-4 pb-16 pt-8">
         <BookingTop />
         <p className="p-8 text-center text-danger">{error}</p>
+      </div>
+    );
+  }
+
+  if (offline && !data) {
+    return (
+      <div className="mx-auto min-h-screen max-w-2xl px-4 pb-16 pt-8">
+        <BookingTop />
+        <div role="alert" className="flex flex-col items-center gap-4 p-8 text-center">
+          <p className="text-lg font-medium">Não deu para abrir a agenda</p>
+          <p className="max-w-sm text-sm text-muted">Confira sua internet e tente de novo.</p>
+          <Button
+            onClick={() => {
+              setOffline(false);
+              setLoadAttempt((value) => value + 1);
+            }}
+          >
+            Tentar de novo
+          </Button>
+        </div>
       </div>
     );
   }
@@ -405,9 +442,17 @@ export default function PublicBookingPage() {
                   ))}
                 </div>
               )}
-              {!slotsLoading && slotDays.length === 0 && (
+              {!slotsLoading && slotsFailed && (
+                <div role="alert" className="space-y-3 rounded-lg border border-card-border p-4 text-center text-sm">
+                  <p>Não deu para carregar os horários. Confira sua internet.</p>
+                  <Button variant="outline" onClick={() => setSlotsVersion((value) => value + 1)}>
+                    Tentar de novo
+                  </Button>
+                </div>
+              )}
+              {!slotsLoading && !slotsFailed && slotDays.length === 0 && (
                 <p className="text-sm text-muted">
-                  Sem horários livres nas próximas duas semanas.
+                  Sem horários livres nos próximos {DAYS_AHEAD} dias.
                   {data?.studio.phone ? ` Fale com o estúdio pelo ${displayPhone(data.studio.phone)}.` : ""}
                 </p>
               )}
@@ -481,7 +526,7 @@ export default function PublicBookingPage() {
                 onBlur={(e) => touch("name", { ...customer, name: e.target.value })}
               />
               <Field
-                label="E-mail"
+                label={emailOptional ? "E-mail (opcional)" : "E-mail"}
                 name="email"
                 type="email"
                 autoComplete="email"

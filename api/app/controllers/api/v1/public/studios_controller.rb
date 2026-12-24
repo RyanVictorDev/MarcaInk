@@ -7,9 +7,11 @@ module Api
         MAX_SLOT_DAYS = 31
         MAX_DAYS_AHEAD = 180
 
-        throttle to: 60, within: 1.minute, only: :slots, name: "slots"
-        throttle to: 10, within: 10.minutes, only: :book, name: "book"
-        throttle to: 10, within: 10.minutes, only: %i[cancel cancellation], name: "cancel"
+        # Operadoras de celular põem muita gente atrás do mesmo IP: o limite segura robô,
+        # mas não pode travar uma leva de clientes de verdade.
+        throttle to: 300, within: 1.minute, only: :slots, name: "slots"
+        throttle to: 40, within: 10.minutes, only: :book, name: "book"
+        throttle to: 60, within: 10.minutes, only: %i[cancel cancellation], name: "cancel"
 
         def show
           studio = Studio.find_by!(slug: params[:slug])
@@ -24,7 +26,8 @@ module Api
               no_show_fee_percent: studio.no_show_fee_percent,
               booking_enabled: studio.subscription_active?,
               # "Meus horários" manda um código por e-mail; sem e-mail configurado, o botão não aparece.
-              my_bookings_enabled: MailSettings.configured?
+              my_bookings_enabled: MailSettings.configured?,
+              email_required: MailSettings.configured?
             },
             services: studio.services.active.order(:name).map { |s| service_json(s) },
             artists: studio.online_artists.sort_by(&:name).map { |a| { id: a.id, name: a.name, color: a.color } }
