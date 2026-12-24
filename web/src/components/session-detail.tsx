@@ -10,7 +10,7 @@ import { getToken } from "@/lib/auth-store";
 import { whatsappUrl } from "@/lib/calendar";
 import { placementLabel, sizeLabel } from "@/lib/tattoo";
 import { useStaff } from "@/components/staff-context";
-import { displayPhone, parsePriceToCents } from "@/lib/validators";
+import { displayPhone, parsePriceToCents, PRICE_MAX_LENGTH } from "@/lib/validators";
 import { cn, formatBrl, formatDateTime, PAYMENT_LABELS, sessionPriceLabel, statusLabel } from "@/lib/utils";
 
 const STATUSES = ["confirmed", "completed", "cancelled", "no_show"] as const;
@@ -446,7 +446,7 @@ export function SessionDetail({ id, role, onChanged }: { id: number; role: strin
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <input
-            inputMode="decimal"
+            inputMode="decimal" maxLength={PRICE_MAX_LENGTH}
             aria-label="Valor da sessão"
             value={price}
             placeholder="A confirmar"
@@ -557,7 +557,7 @@ export function SessionDetail({ id, role, onChanged }: { id: number; role: strin
                   <div className="space-y-2">
                     <div className="flex flex-wrap items-center gap-2">
                       <input
-                        inputMode="decimal"
+                        inputMode="decimal" maxLength={PRICE_MAX_LENGTH}
                         aria-label="Valor corrigido"
                         value={editAmount}
                         onChange={(event) => setEditAmount(event.target.value)}
@@ -627,7 +627,7 @@ export function SessionDetail({ id, role, onChanged }: { id: number; role: strin
           <div className="space-y-2 rounded-xl border border-card-border bg-surface-muted p-3">
             <div className="flex flex-wrap items-center gap-2">
               <input
-                inputMode="decimal"
+                inputMode="decimal" maxLength={PRICE_MAX_LENGTH}
                 aria-label="Valor que entrou"
                 value={amount}
                 placeholder="0,00"

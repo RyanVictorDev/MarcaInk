@@ -48,8 +48,8 @@ class User < ApplicationRecord
   def name_error
     return ContactValidation.person_name_error(name) if owner? && !bookable?
     return "Informe o nome." if name.blank?
-    return "O nome está curto demais." if name.length < 2
-    return "O nome está longo demais." if name.length > 60
+    return "O nome precisa ter pelo menos 2 letras." if name.length < 2
+    return "O nome pode ter no máximo 60 caracteres." if name.length > 60
     return "Use letras no nome." unless name.match?(/\A[\p{L}0-9][\p{L}0-9 .'\-]*\z/)
 
     nil

@@ -46,8 +46,8 @@ export function validateEmail(value: string) {
 export function validatePersonName(value: string) {
   const name = value.trim().replace(/\s+/g, " ");
   if (!name) return "Informe o nome completo.";
-  if (name.length < 5) return "O nome está curto demais.";
-  if (name.length > 80) return "O nome está longo demais.";
+  if (name.length < 5) return "O nome precisa ter pelo menos 5 letras.";
+  if (name.length > 80) return "O nome pode ter no máximo 80 caracteres.";
   if (!/^[\p{L}][\p{L}'’.\- ]+$/u.test(name)) return "Use apenas letras no nome.";
   const parts = name.split(" ");
   if (parts.length < 2 || !parts.some((part) => part.length >= 2)) return "Inclua nome e sobrenome.";
@@ -57,17 +57,19 @@ export function validatePersonName(value: string) {
 export function validateStudioName(value: string) {
   const name = value.trim().replace(/\s+/g, " ");
   if (!name) return "Informe o nome do estúdio.";
-  if (name.length < 2) return "O nome do estúdio está curto demais.";
-  if (name.length > 80) return "O nome do estúdio está longo demais.";
+  if (name.length < 2) return "O nome do estúdio precisa ter pelo menos 2 caracteres.";
+  if (name.length > 80) return "O nome do estúdio pode ter no máximo 80 caracteres.";
   if (!/^[\p{L}0-9][\p{L}0-9 .&'’-]*$/u.test(name)) return "O nome do estúdio tem caracteres inválidos.";
   return null;
 }
+
+export const PHONE_TOO_LONG = "O WhatsApp tem no máximo 11 números, contando o DDD.";
 
 export function validateBrazilPhone(value: string, required = true) {
   const rawDigits = value.replace(/\D/g, "");
   const digits = normalizePhone(value);
   if (!digits) return required ? "Informe o WhatsApp com DDD." : null;
-  if (rawDigits.length > 13) return "Esse número está longo demais.";
+  if (rawDigits.length > 13) return PHONE_TOO_LONG;
   if (!/^\d{10,11}$/.test(digits)) return "O WhatsApp precisa ter DDD e 8 ou 9 dígitos.";
   if (new Set(digits).size === 1) return "Esse número não parece real.";
   if (!VALID_DDDS.has(digits.slice(0, 2))) return "Esse DDD não existe.";
@@ -113,8 +115,8 @@ export function validatePolicy(value: string) {
 export function validateServiceName(value: string) {
   const name = value.trim().replace(/\s+/g, " ");
   if (!name) return "Informe o nome do serviço.";
-  if (name.length < 3) return "O nome está curto demais.";
-  if (name.length > 80) return "O nome está longo demais.";
+  if (name.length < 3) return "O nome precisa ter pelo menos 3 caracteres.";
+  if (name.length > 80) return "O nome pode ter no máximo 80 caracteres.";
   if (!/^[\p{L}0-9][\p{L}0-9 .&'’()/+–—-]*$/u.test(name)) return "O nome tem caracteres inválidos.";
   return null;
 }
@@ -123,10 +125,13 @@ export function validateDuration(value: string) {
   if (!/^\d+$/.test(value.trim())) return "Informe a duração em minutos.";
   const minutes = Number(value);
   if (minutes < 15) return "A sessão precisa ter pelo menos 15 minutos.";
-  if (minutes > 720) return "A duração máxima é 12 horas.";
+  if (minutes > 720) return "A duração máxima é 720 minutos (12 horas).";
   if (minutes % 5 !== 0) return "Use blocos de 5 minutos.";
   return null;
 }
+
+// Cabe "R$ 99.999,99", o maior valor aceito, com folga para um espaço.
+export const PRICE_MAX_LENGTH = 14;
 
 export function parsePriceToCents(value: string): { cents: number } | { error: string } {
   const raw = value.trim().replace(/\s/g, "").replace(/^R\$/i, "");
@@ -134,6 +139,6 @@ export function parsePriceToCents(value: string): { cents: number } | { error: s
   const normalized = raw.includes(",") ? raw.replace(/\./g, "").replace(",", ".") : raw;
   if (!/^\d+(\.\d{1,2})?$/.test(normalized)) return { error: "Informe o preço em reais, como 450 ou 450,00." };
   const cents = Math.round(Number(normalized) * 100);
-  if (cents >= 10_000_000) return { error: "Esse preço está alto demais." };
+  if (cents >= 10_000_000) return { error: "O valor máximo é R$ 99.999,99." };
   return { cents };
 }

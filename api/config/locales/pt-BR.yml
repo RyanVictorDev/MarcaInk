@@ -14,8 +14,22 @@ pt-BR:
       less_than_or_equal_to: "deve ser menor ou igual a %{count}"
       inclusion: "não é uma opção válida"
   activerecord:
+    errors:
+      models:
+        service:
+          attributes:
+            price_from_cents:
+              less_than: "pode ser no máximo R$ 99.999,99"
+        appointment:
+          attributes:
+            price_cents:
+              less_than: "pode ser no máximo R$ 99.999,99"
+            fee_cents:
+              less_than: "pode ser no máximo R$ 99.999,99"
     attributes:
       appointment:
+        price_cents: "Valor"
+        fee_cents: "Multa"
         customer_name: "Nome"
         customer_email: "E-mail"
         customer_phone: "WhatsApp"
