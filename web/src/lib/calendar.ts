@@ -12,7 +12,7 @@ function stamp(iso: string) {
   return new Date(iso).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
 }
 
-export function googleCalendarUrl(event: CalendarEvent) {
+function googleCalendarParams(event: CalendarEvent) {
   const params = new URLSearchParams({
     action: "TEMPLATE",
     text: event.title,
@@ -20,7 +20,8 @@ export function googleCalendarUrl(event: CalendarEvent) {
   });
   if (event.location) params.set("location", event.location);
   if (event.details) params.set("details", event.details);
-  return `https://calendar.google.com/calendar/render?${params}`;
+  // URLSearchParams escreve espaço como "+", e o app mostraria o sinal no título.
+  return params.toString().replace(/\+/g, "%20");
 }
 
 export type Device = { ios: boolean; android: boolean; inApp: boolean };
@@ -46,7 +47,13 @@ function leaveApp(url: string, device: Device) {
 }
 
 export function googleCalendarLink(event: CalendarEvent, device: Device) {
-  return leaveApp(googleCalendarUrl(event), device);
+  const params = googleCalendarParams(event);
+  const web = `https://calendar.google.com/calendar/render?${params}`;
+  if (!device.android) return leaveApp(web, device);
+
+  // No Android, abre o app do Google Agenda; sem o app, o navegador vai para a versão web.
+  // O app só atende www.google.com/calendar/event: o endereço /render sempre abre no navegador.
+  return `intent://www.google.com/calendar/event?${params}#Intent;scheme=https;package=com.google.android.calendar;S.browser_fallback_url=${encodeURIComponent(web)};end`;
 }
 
 // Arquivo .ics servido pela API: abre direto no Calendário do iPhone e no Outlook.
