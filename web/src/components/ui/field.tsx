@@ -75,7 +75,7 @@ function FieldMessage({ id, error, hint, counter }: { id: string; error?: string
   const count = counter && <span className="float-right ml-3 tabular-nums text-muted">{counter}</span>;
   if (error) {
     return (
-      <p id={id} role="alert" className="mt-1.5 text-xs text-danger">
+      <p id={id} role="alert" className="mt-1.5 flow-root text-xs text-danger">
         {count}
         {error}
       </p>
@@ -83,7 +83,7 @@ function FieldMessage({ id, error, hint, counter }: { id: string; error?: string
   }
   if (hint || count) {
     return (
-      <p id={id} className="mt-1.5 text-xs text-muted">
+      <p id={id} className="mt-1.5 flow-root text-xs text-muted">
         {count}
         {hint}
       </p>
