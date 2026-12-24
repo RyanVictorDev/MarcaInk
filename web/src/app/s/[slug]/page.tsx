@@ -336,8 +336,8 @@ export default function PublicBookingPage() {
         <h1 className="text-3xl font-semibold">{data.studio.name}</h1>
         <div className="mt-2 flex flex-wrap gap-4 text-sm text-muted">
           {data.studio.address && (
-            <span className="inline-flex items-center gap-1">
-              <MapPin className="h-4 w-4" /> {data.studio.address}
+            <span className="inline-flex min-w-0 items-center gap-1 [overflow-wrap:anywhere]">
+              <MapPin className="h-4 w-4 shrink-0" /> {data.studio.address}
             </span>
           )}
           {data.studio.phone && (
@@ -517,6 +517,7 @@ export default function PublicBookingPage() {
               <h2 className="font-medium">Seus dados</h2>
               <Field
                 label="Nome completo"
+                maxLength={80}
                 name="name"
                 autoComplete="name"
                 placeholder="Nome e sobrenome"
@@ -528,6 +529,7 @@ export default function PublicBookingPage() {
               <Field
                 label={emailOptional ? "E-mail (opcional)" : "E-mail"}
                 name="email"
+                maxLength={120}
                 type="email"
                 autoComplete="email"
                 inputMode="email"

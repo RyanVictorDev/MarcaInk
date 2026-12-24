@@ -155,7 +155,7 @@ export function EncaixeForm({ role, onCreated }: Props) {
   return (
     <form className="space-y-4" noValidate onSubmit={(event) => submit(event, false)}>
       <p className="text-sm text-muted">Fora da grade do link. Se esse horário já estiver ocupado, eu aviso antes de marcar.</p>
-      <Field label="Cliente" name="customer_name" value={name} error={errors.name} onChange={(event) => setName(event.target.value)} />
+      <Field label="Cliente" name="customer_name" maxLength={80} value={name} error={errors.name} onChange={(event) => setName(event.target.value)} />
       <Field
         label="WhatsApp"
         name="customer_phone"
@@ -166,7 +166,7 @@ export function EncaixeForm({ role, onCreated }: Props) {
         placeholder="(11) 98765-4321"
         onChange={(event) => setPhone(formatBrazilPhone(event.target.value))}
       />
-      <Field label="E-mail" name="customer_email" type="email" value={email} error={errors.email} hint="Opcional. No balcão quase sempre só tem o WhatsApp." onChange={(event) => setEmail(event.target.value)} />
+      <Field label="E-mail" name="customer_email" maxLength={120} type="email" value={email} error={errors.email} hint="Opcional. No balcão quase sempre só tem o WhatsApp." onChange={(event) => setEmail(event.target.value)} />
       <label className="block text-sm text-muted">
         <span className="mb-1.5 block">Serviço</span>
         <Select

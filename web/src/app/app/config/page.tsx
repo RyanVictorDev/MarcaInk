@@ -302,7 +302,7 @@ export default function ConfigPage() {
       <div className={readOnly ? "" : "grid items-start gap-6 xl:grid-cols-[minmax(0,28rem)_minmax(0,1fr)]"}>
         {!readOnly && <Card className="ink-frame">
           <form className="space-y-4" noValidate onSubmit={onSubmit}>
-            <Field label="Nome do estúdio" name="name" value={name} error={fieldErrors.name} onChange={(e) => setName(e.target.value)} />
+            <Field label="Nome do estúdio" name="name" maxLength={80} value={name} error={fieldErrors.name} onChange={(e) => setName(e.target.value)} />
             <Field
               label="WhatsApp"
               name="phone"
@@ -313,10 +313,11 @@ export default function ConfigPage() {
               placeholder="(11) 98765-4321"
               onChange={(e) => setPhone(formatBrazilPhone(e.target.value))}
             />
-            <Field label="Endereço" name="address" value={address} placeholder="Rua, número, bairro" onChange={(e) => setAddress(e.target.value)} />
+            <Field label="Endereço" name="address" maxLength={160} value={address} placeholder="Rua, número, bairro" onChange={(e) => setAddress(e.target.value)} />
             <Field
               label="Instagram"
               name="instagram"
+              maxLength={60}
               value={instagram}
               error={fieldErrors.instagram}
               placeholder="@estudio"
@@ -415,6 +416,7 @@ export default function ConfigPage() {
               <Field
                 label="Chave Pix para a multa"
                 name="pix_key"
+                maxLength={120}
                 value={pixKey}
                 error={fieldErrors.pix_key}
                 placeholder="CPF, CNPJ, e-mail, celular ou chave aleatória"

@@ -100,7 +100,13 @@ body {
   color: var(--foreground);
   font-family: var(--font-geist-sans), system-ui, sans-serif;
   min-height: 100vh;
+  overflow-wrap: break-word;
   transition: background-color 0.35s ease, color 0.35s ease;
+}
+
+/* Nome ou link comprido e sem espaço quebra a linha em vez de vazar da tela. */
+h1, h2, h3, p, dd {
+  overflow-wrap: anywhere;
 }
 
 * {

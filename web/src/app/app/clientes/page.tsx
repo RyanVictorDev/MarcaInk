@@ -138,7 +138,7 @@ export default function ClientesPage() {
       ) : (
         <ul className="grid gap-3 md:grid-cols-2">
           {shown.map((client) => (
-            <li key={client.phone}>
+            <li key={client.phone} className="min-w-0">
               <Card className="flex h-full flex-col gap-3 p-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">

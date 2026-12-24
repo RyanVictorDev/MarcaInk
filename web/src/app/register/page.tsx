@@ -21,18 +21,26 @@ import {
   validateStudioName,
 } from "@/lib/validators";
 
+// Os mesmos limites que a API aceita.
+const STUDIO_NAME_MAX = 80;
+const OWNER_NAME_MAX = 60;
+const SLUG_MAX = 40;
+
 function slugify(value: string) {
   return value
     .toLowerCase()
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
+    .replace(/^-|-$/g, "")
+    .slice(0, SLUG_MAX)
+    .replace(/-$/, "");
 }
 
 // Enquanto digita, mantém o hífen do fim: senão "estudio-teste" vira "estudioteste".
 function slugTyping(value: string) {
-  return slugify(`${value}x`).slice(0, -1);
+  const slug = slugify(value);
+  return slug && /[^a-z0-9]$/i.test(value) ? `${slug}-`.slice(0, SLUG_MAX) : slug;
 }
 
 type FormState = {
@@ -132,6 +140,7 @@ export default function RegisterPage() {
           <Field
             label="Nome do estúdio"
             name="studio_name"
+            maxLength={STUDIO_NAME_MAX}
             placeholder="Black Needle Studio"
             value={form.studioName}
             error={touched.studioName ? fieldErrors.studioName : undefined}
@@ -153,6 +162,7 @@ export default function RegisterPage() {
           <Field
             label="Link público"
             name="slug"
+            maxLength={SLUG_MAX}
             placeholder="black-needle"
             value={form.slug}
             error={touched.slug ? fieldErrors.slug : undefined}
@@ -166,6 +176,7 @@ export default function RegisterPage() {
           <Field
             label="Seu nome"
             name="owner_name"
+            maxLength={OWNER_NAME_MAX}
             autoComplete="name"
             placeholder="Nome e sobrenome"
             value={form.ownerName}
@@ -189,6 +200,7 @@ export default function RegisterPage() {
           <Field
             label="E-mail"
             name="email"
+            maxLength={120}
             type="email"
             inputMode="email"
             autoComplete="email"
@@ -201,6 +213,7 @@ export default function RegisterPage() {
           <Field
             label="Senha"
             name="password"
+            maxLength={72}
             type="password"
             autoComplete="new-password"
             placeholder="Mínimo de 8 caracteres, com letras e números"
