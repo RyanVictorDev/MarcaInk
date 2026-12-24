@@ -15,7 +15,10 @@ a{display:block;margin:0 0 12px;padding:16px;border-radius:14px;background:#f59e
 </head>
 <body>
 <main>
-<h1>Qual abre o app do Google Agenda?</h1>
+<h1>Qual abre o calendário do celular?</h1>
+<p>Toque em um por vez e volte para cá. Serve o número que abrir o calendário já com o evento “Teste MarcaInk”, sem baixar nada. Se não acontecer nada, aquele não serve.</p>
+<div id="c"></div>
+<h1>E o app do Google Agenda?</h1>
 <p>Toque em um por vez e volte para cá. Anote as letras que abrem o app já com o evento “Teste MarcaInk” preenchido. Se não acontecer nada, aquela letra não serve.</p>
 <div id="b"></div>
 </main>
@@ -30,6 +33,20 @@ var links = {
   D: "intent://www.google.com/calendar/render?" + q + app,
   E: "intent://www.google.com/calendar/event?" + q + app
 };
+var ev = "type=vnd.android.cursor.item/event;S.title=Teste%20MarcaInk;S.eventLocation=Rua%20das%20Flores%2C%2010;S.description=Teste;l.beginTime=1798650000000;l.endTime=1798653600000;end";
+var insert = "action=android.intent.action.INSERT;";
+var phone = {
+  1: "intent:#Intent;" + insert + ev,
+  2: "intent:#Intent;" + insert + "package=com.samsung.android.calendar;" + ev,
+  3: "intent://com.android.calendar/events#Intent;scheme=content;" + insert + ev,
+  4: "intent://" + location.host + "/teste-agenda.ics#Intent;scheme=https;action=android.intent.action.VIEW;type=text/calendar;end"
+};
+Object.keys(phone).forEach(function (k) {
+  var a = document.createElement("a");
+  a.href = phone[k];
+  a.textContent = "Opção " + k;
+  document.getElementById("c").appendChild(a);
+});
 Object.keys(links).forEach(function (k) {
   var a = document.createElement("a");
   a.href = links[k];
