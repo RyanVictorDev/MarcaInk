@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Teste da agenda</title>
+<style>
+body{margin:0;padding:24px 16px;background:#0a0a0a;color:#f5f5f4;font:16px/1.5 system-ui,sans-serif}
+main{max-width:440px;margin:auto}
+h1{font-size:22px;margin:0 0 8px}
+p{color:#a8a29e;margin:0 0 20px}
+a{display:block;margin:0 0 12px;padding:16px;border-radius:14px;background:#f59e0b;color:#1c1917;font-weight:600;text-align:center;text-decoration:none}
+</style>
+</head>
+<body>
+<main>
+<h1>Qual abre o app do Google Agenda?</h1>
+<p>Toque em um por vez e volte para cá. Anote as letras que abrem o app já com o evento “Teste MarcaInk” preenchido. Se não acontecer nada, aquela letra não serve.</p>
+<div id="b"></div>
+</main>
+<script>
+// Página temporária: descobre qual endereço o app do Google Agenda atende. Sem plano B de propósito.
+var q = "action=TEMPLATE&text=Teste%20MarcaInk&dates=20261230T170000Z%2F20261230T180000Z&location=Rua%20das%20Flores%2C%2010&details=Teste";
+var app = "#Intent;scheme=https;package=com.google.android.calendar;end";
+var links = {
+  A: "intent://calendar.google.com/calendar/render?" + q + app,
+  B: "intent://calendar.google.com/calendar/event?" + q + app,
+  C: "intent://calendar.google.com/calendar/u/0/r/eventedit?" + q + app,
+  D: "intent://www.google.com/calendar/render?" + q + app,
+  E: "intent://www.google.com/calendar/event?" + q + app
+};
+Object.keys(links).forEach(function (k) {
+  var a = document.createElement("a");
+  a.href = links[k];
+  a.textContent = "Opção " + k;
+  document.getElementById("b").appendChild(a);
+});
+</script>
+</body>
+</html>
