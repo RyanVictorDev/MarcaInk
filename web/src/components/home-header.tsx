@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { MouseEvent, useEffect, useState } from "react";
 import { Logo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
