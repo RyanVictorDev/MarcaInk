@@ -34,6 +34,10 @@ export async function api<T>(
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...headers,
     },
+  }).catch((error) => {
+    if (error instanceof DOMException && error.name === "AbortError") throw error;
+    // O navegador só diz "Failed to fetch"; a pessoa precisa entender e saber que dá para repetir.
+    throw new ApiError("Sem conexão com o servidor. Confira sua internet e tente de novo.", 0);
   });
 
   const data = await res.json().catch(() => ({}));
@@ -99,7 +103,7 @@ export type Slot = { starts_at: string; ends_at: string; label: string };
 export type BookedAppointment = { id: number; starts_at: string; ends_at: string; cancel_token: string; studio_name: string };
 
 export type PublicStudioResponse = {
-  studio: { name: string; slug: string; address?: string; phone?: string; instagram?: string; cancellation_policy?: string; no_show_fee_percent?: number; booking_enabled: boolean; my_bookings_enabled?: boolean };
+  studio: { name: string; slug: string; address?: string; phone?: string; instagram?: string; cancellation_policy?: string; no_show_fee_percent?: number; booking_enabled: boolean; my_bookings_enabled?: boolean; email_required?: boolean };
   services: { id: number; name: string; kind: string; duration_minutes: number; price_from_cents: number }[];
   artists: { id: number; name: string; color: string }[];
 };

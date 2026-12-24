@@ -11,6 +11,9 @@ module Api
         user = nil
         ActiveRecord::Base.transaction do
           studio = Studio.new(studio_params)
+          # Fuso do aparelho de quem cadastra (Manaus, Cuiabá, Rio Branco...); sem ele, vale o de Brasília.
+          zone = params[:timezone].to_s
+          studio.timezone = zone if zone.start_with?("America/") && ActiveSupport::TimeZone[zone]
           studio.trial_ends_at = 14.days.from_now
           studio.subscription_status = "trialing"
           studio.cancellation_policy ||= default_policy

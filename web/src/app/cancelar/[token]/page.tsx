@@ -7,10 +7,10 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { CancellationInfo, publicApi } from "@/lib/api";
+import { ApiError, CancellationInfo, publicApi } from "@/lib/api";
 import { formatDateTime, formatMoney } from "@/lib/utils";
 
-type State = "loading" | "ready" | "cancelled" | "missing";
+type State = "loading" | "ready" | "cancelled" | "missing" | "offline";
 
 export default function CancelBookingPage() {
   const { token } = useParams<{ token: string }>();
@@ -26,7 +26,7 @@ export default function CancelBookingPage() {
         setInfo(appointment);
         setState(appointment.status === "cancelled" ? "cancelled" : "ready");
       })
-      .catch(() => setState("missing"));
+      .catch((e) => setState(e instanceof ApiError && e.status === 404 ? "missing" : "offline"));
   }, [token]);
 
   async function cancel() {
@@ -50,6 +50,13 @@ export default function CancelBookingPage() {
       </div>
 
       <div className="stencil-in mt-2">
+        {state === "offline" && (
+          <div role="alert" className="flex flex-col items-center gap-4 p-8 text-center">
+            <p className="text-lg font-medium">Não deu para abrir seu agendamento</p>
+            <p className="text-sm text-muted">Confira sua internet e tente de novo.</p>
+            <Button onClick={() => window.location.reload()}>Tentar de novo</Button>
+          </div>
+        )}
         {state === "loading" && (
           <div className="space-y-3" aria-busy="true">
             <span className="sr-only">Carregando agendamento</span>

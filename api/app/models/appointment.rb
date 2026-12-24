@@ -70,7 +70,8 @@ class Appointment < ApplicationRecord
       errors.add(:customer_name, message)
     end
 
-    if source == "public" || customer_email.present?
+    # Sem envio de e-mail ligado, o cliente do link pode deixar o e-mail em branco.
+    if (source == "public" && MailSettings.configured?) || customer_email.present?
       if customer_email.blank?
         errors.add(:customer_email, "não pode ficar em branco")
       elsif !ContactValidation.email?(customer_email)
