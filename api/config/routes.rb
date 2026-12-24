@@ -41,6 +41,7 @@ Rails.application.routes.draw do
         get "studios/:slug/slots", to: "studios#slots"
         post "studios/:slug/book", to: "studios#book"
         get "bookings/cancel/:token", to: "studios#cancellation"
+        get "bookings/calendar/:token", to: "calendars#show"
         post "bookings/cancel/:token", to: "studios#cancel"
         post "studios/:slug/access", to: "customer_access#request_code"
         post "studios/:slug/access/verify", to: "customer_access#verify"

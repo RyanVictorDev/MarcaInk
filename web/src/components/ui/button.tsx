@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ButtonHTMLAttributes, ReactNode } from "react";
+import { ButtonHTMLAttributes, MouseEventHandler, ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 type Variant = "primary" | "ghost" | "outline";
@@ -27,11 +27,11 @@ type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
   children?: ReactNode;
 };
 
-export function Button({ className, variant = "primary", size = "md", href, target, rel, children, ...props }: Props) {
+export function Button({ className, variant = "primary", size = "md", href, target, rel, children, onClick, ...props }: Props) {
   const classes = buttonClass(variant, size, className);
-  if (href && /^https?:/.test(href)) {
+  if (href && /^(https?|intent|x-safari-https?):/.test(href)) {
     return (
-      <a href={href} target={target} rel={rel} className={classes}>
+      <a href={href} target={target} rel={rel} className={classes} onClick={onClick as unknown as MouseEventHandler<HTMLAnchorElement>}>
         {children}
       </a>
     );
@@ -44,7 +44,7 @@ export function Button({ className, variant = "primary", size = "md", href, targ
     );
   }
   return (
-    <button className={classes} {...props}>
+    <button className={classes} onClick={onClick} {...props}>
       {children}
     </button>
   );
