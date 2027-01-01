@@ -117,7 +117,7 @@ GEM
       rdoc (>= 4.0.0)
       reline (>= 0.4.2)
     json (3.1.0)
-    jwt (3.5.0)
+    jwt (3.6.0)
       base64
     kamal (2.13.0)
       activesupport (>= 7.0)
@@ -336,7 +336,7 @@ DEPENDENCIES
   brakeman
   bundler-audit
   debug
-  jwt (~> 3.3, >= 3.3.1)
+  jwt (~> 3.6)
   kamal
   pg (~> 1.1)
   puma (>= 5.0)
@@ -390,7 +390,7 @@ CHECKSUMS
   io-console (0.9.5) sha256=83dd9bbf4c4680416629245b39cd4212eb5f4d9a4ea91804870c1f6b846414d5
   irb (1.19.0) sha256=55ee56acbdd6c9fe06a2e6909f46a24e5c41f45f16906bab04e8049cf46f1d27
   json (3.1.0) sha256=3ce7ccf8fde58960177a3a756c31f292a4c1e1dedee884547096a5b0604e3bd8
-  jwt (3.5.0) sha256=ae3eee40256437d0109098107a46c97e7593a39c0f54a2a2dae7eec172eea6ef
+  jwt (3.6.0) sha256=db99c60a03785c1c35aab66a89bb76fdef5d5b9f5273c7ae75af36548eb05cd7
   kamal (2.13.0) sha256=8ba4c3833bfc6e19dd17d4a2fe7c02f2badfaeb32250e5fc4f4460d51821f257
   language_server-protocol (3.17.0.6) sha256=5ef2c0c138f8267e1bc631d3328347d354f96724b0af22f2c79516120443b7f0
   lint_roller (1.1.0) sha256=2c0c845b632a7d172cb849cc90c1bce937a28c5c8ccccb50dfd46a485003cc87
